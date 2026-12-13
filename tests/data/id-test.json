@@ -1,0 +1,60 @@
+{
+  "lang": "id",
+  "name": "Bahasa Indonesia (test pack)",
+  "version": 1,
+  "sections": {
+    "history": ["riwayat klinis", "indikasi", "keterangan klinis"],
+    "technique": ["teknik", "pemeriksaan"],
+    "comparison": ["perbandingan", "pembanding"],
+    "findings": ["temuan", "hasil"],
+    "impression": ["kesan", "kesimpulan"]
+  },
+  "sentence": {
+    "abbreviations": ["dr.", "no.", "kr.", "cm.", "mm.", "dll.", "dsb.", "sdr.", "tn.", "ny."],
+    "enumerator": "^\\s*(?:\\(?\\d{1,2}[.)]|[-*\\x{2022}])\\s+"
+  },
+  "negation": {
+    "pre": ["tidak tampak", "tidak ada", "tidak terdapat", "tanpa", "bebas dari", "tidak", "bukan"],
+    "post": ["tidak tampak", "tidak ditemukan", "dalam batas normal", "normal"],
+    "terminators": ["tetapi", "namun", "kecuali", "yang"],
+    "pseudo": ["tidak berubah", "tidak ada perubahan"]
+  },
+  "stopwords": ["di", "ke", "dari", "pada", "dan", "atau", "dengan", "yang", "ini", "itu", "adalah", "tampak", "terlihat", "sebuah", "suatu", "kecil", "besar", "ringan", "sedang", "berat", "akut"],
+  "numberWords": {"satu": 1, "dua": 2, "tiga": 3, "empat": 4, "lima": 5},
+  "laterality": {
+    "right": ["kanan"],
+    "left": ["kiri"],
+    "bilateral": ["bilateral", "kedua sisi"]
+  },
+  "units": ["mm", "cm", "ml", "hu", "%"],
+  "citation": {
+    "series": ["seri", "series", "se"],
+    "image": ["gambar", "irisan", "image", "im"]
+  },
+  "patient": {
+    "advice": ["sebaiknya", "anda harus", "disarankan", "segera ke"],
+    "prognosis": ["akan sembuh", "tidak berbahaya", "berbahaya", "prognosis"],
+    "medication": ["obat", "aspirin", "antibiotik"],
+    "dosing": ["dosis", "tablet", "sehari"],
+    "footer": "Diskusikan laporan ini dengan dokter Anda."
+  },
+  "identifiers": {
+    "name": ["nama pasien", "nama", "pasien"],
+    "honorifics": ["tn.", "ny.", "sdr.", "dr."],
+    "mrn": ["nomor rekam medis", "no. rm", "no rm", "rm"],
+    "accession": ["nomor aksesi", "aksesi"],
+    "account": ["nomor akun"],
+    "insurance": ["nomor bpjs", "bpjs", "asuransi"],
+    "nationalId": ["nik", "ktp"],
+    "dob": ["tanggal lahir", "tgl lahir"],
+    "date": ["tanggal", "tgl"],
+    "address": ["alamat"],
+    "physician": ["dokter pengirim", "pengirim", "kepada", "tembusan"],
+    "phone": ["telepon", "telp", "hp"],
+    "email": ["email", "surel"]
+  },
+  "months": ["januari", "februari", "maret", "april", "mei", "juni", "juli", "agustus", "september", "oktober", "november", "desember", "jan", "feb", "mar", "apr", "jun", "jul", "agu", "sep", "okt", "nov", "des"],
+  "ui": {
+    "locationNotSpecified": "Lokasi tidak disebutkan"
+  }
+}

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+function(btr_test name)
+  qt_add_executable(${name} ${name}.cpp)
+  target_link_libraries(${name} PRIVATE ${ARGN} Qt6::Test)
+  btr_warnings(${name})
+  add_test(NAME ${name} COMMAND ${name})
+  set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endfunction()
+
+btr_test(tst_report btr_core)
+btr_test(tst_guard btr_core)
+btr_test(tst_redact btr_core)

@@ -1,0 +1,6 @@
+/build*/
+/out/
+*.user
+.DS_Store
+/eval/runs/
+/demo/cq500/

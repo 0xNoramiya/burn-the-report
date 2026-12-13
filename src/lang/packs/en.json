@@ -1,0 +1,60 @@
+{
+  "lang": "en",
+  "name": "English",
+  "version": 1,
+  "sections": {
+    "history": ["clinical history", "clinical information", "clinical indication", "clinical details", "history", "indication", "indications", "reason for exam", "reason for examination", "clinical question"],
+    "technique": ["technique", "procedure", "protocol", "examination", "exam"],
+    "comparison": ["comparison", "comparisons", "prior studies", "priors"],
+    "findings": ["findings", "finding", "report", "observations"],
+    "impression": ["impression", "impressions", "conclusion", "conclusions", "opinion", "summary", "diagnosis"]
+  },
+  "sentence": {
+    "abbreviations": ["dr.", "drs.", "no.", "nos.", "approx.", "vs.", "v.", "e.g.", "i.e.", "cm.", "mm.", "mr.", "mrs.", "ms.", "st.", "fig.", "figs.", "etc.", "al.", "ser.", "se.", "im.", "img.", "max.", "min.", "ca.", "cf.", "incl.", "prof.", "jr.", "sr.", "u.s.", "a.m.", "p.m.", "mt."],
+    "enumerator": "^\\s*(?:\\(?\\d{1,2}[.)]|[-*\\x{2022}])\\s+"
+  },
+  "negation": {
+    "pre": ["no evidence of", "no evidence for", "no signs of", "no sign of", "no definite", "no acute", "negative for", "free of", "absence of", "without", "rather than", "not", "no", "nor", "neither"],
+    "post": ["is not seen", "are not seen", "not seen", "is not identified", "are not identified", "not identified", "not demonstrated", "not visualized", "is absent", "are absent", "absent", "is unremarkable", "are unremarkable", "unremarkable", "within normal limits", "is normal", "are normal", "has resolved", "have resolved", "resolved", "ruled out", "excluded"],
+    "terminators": ["but", "however", "although", "though", "except", "apart from", "aside from", "which", "whereas", "while", "yet", "with the exception of"],
+    "pseudo": ["not only", "no change", "no significant change", "no interval change", "not changed", "unchanged"]
+  },
+  "stopwords": ["a", "an", "the", "is", "are", "was", "were", "be", "been", "being", "there", "here", "this", "that", "these", "those", "it", "its", "of", "in", "on", "at", "to", "from", "by", "for", "and", "or", "as", "with", "within", "into", "onto", "over", "under", "along", "across", "seen", "noted", "identified", "demonstrated", "present", "evident", "visualized", "appears", "appear", "also", "again", "any", "some", "which", "has", "have", "had", "can", "may", "might", "could", "would", "should", "measuring", "measures", "measure", "approximately", "about", "up", "small", "large", "mild", "mildly", "moderate", "severe", "minimal", "slight", "slightly", "new", "acute", "chronic"],
+  "numberWords": {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "single": 1, "double": 2, "twice": 2, "half": 0.5},
+  "laterality": {
+    "right": ["right", "rt"],
+    "left": ["left", "lt"],
+    "bilateral": ["bilateral", "bilaterally", "both"]
+  },
+  "units": ["mm", "cm", "m", "ml", "cc", "l", "hu", "mg", "g", "kg", "mgy", "mgy-cm", "msv", "kv", "kvp", "mas", "%", "degrees", "deg", "x"],
+  "citation": {
+    "series": ["series", "ser", "se", "s"],
+    "image": ["image", "images", "img", "im", "slice", "i"]
+  },
+  "patient": {
+    "advice": ["you should", "you must", "you need to", "we recommend", "i recommend", "it is recommended", "consider seeing", "go to the emergency", "seek medical", "see a specialist", "follow up with", "schedule", "avoid", "stop taking", "start taking"],
+    "prognosis": ["will recover", "will get better", "will heal", "will be fine", "nothing to worry", "not serious", "is serious", "life-threatening", "life threatening", "fatal", "terminal", "survival", "prognosis", "chance of", "likely to die", "cancer-free", "benign", "malignant"],
+    "medication": ["medication", "medicine", "drug", "aspirin", "anticoagulant", "blood thinner", "warfarin", "heparin", "steroid", "antibiotic", "painkiller", "ibuprofen", "paracetamol", "acetaminophen", "prescription"],
+    "dosing": ["mg/kg", "dose", "dosage", "tablet", "tablets", "twice a day", "once a day", "times a day", "per day", "daily"],
+    "footer": "Discuss this report with your doctor."
+  },
+  "identifiers": {
+    "name": ["patient name", "patient", "name", "pt name", "pt"],
+    "honorifics": ["mr.", "mrs.", "ms.", "miss", "mx.", "dr.", "prof."],
+    "mrn": ["medical record number", "medical record no", "medical record", "mrn", "hospital number", "hospital no", "patient id", "patient number", "record number", "chart number", "unit number", "urn"],
+    "accession": ["accession number", "accession no", "accession", "acc no", "acc"],
+    "account": ["account number", "account no", "account", "acct"],
+    "insurance": ["insurance number", "insurance id", "insurance", "member id", "member number", "member no", "policy number", "policy no", "subscriber id", "medicare", "medicaid"],
+    "nationalId": ["social security number", "social security", "ssn", "nhs number", "nhs no", "national id", "national insurance number", "nric", "sin", "tfn", "nik", "ihi"],
+    "dob": ["date of birth", "dob", "d.o.b.", "birth date", "born"],
+    "date": ["date of exam", "exam date", "study date", "date of service", "date", "dictated", "signed", "transcribed", "reported", "verified"],
+    "address": ["address", "addr", "home address"],
+    "physician": ["referring physician", "referring doctor", "referring clinician", "referred by", "referring", "ordering physician", "ordering provider", "attending", "radiologist", "reported by", "dictated by", "signed by", "electronically signed by", "to", "attn", "cc", "copy to", "copies to"],
+    "phone": ["phone", "tel", "telephone", "mobile", "cell", "fax", "pager"],
+    "email": ["email", "e-mail"]
+  },
+  "months": ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec"],
+  "ui": {
+    "locationNotSpecified": "Location not specified"
+  }
+}
