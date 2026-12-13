@@ -27,8 +27,8 @@ not include it, and nothing in this repository downloads it until you say you ha
    ```
 
 5. Open each scan in the app (`burn-the-report ~/data/cq500/CQ500-CT-a`), look at it, and write its
-   report from `demo/reports/TEMPLATE.md`. The reports are written by a person who has read the
-   images. Never by a model, and never by this repository's tools.
+   report from `demo/reports/TEMPLATE.md`. A person decides every sentence; `demo/reports/README.md`
+   says how the bundled three were written. No model ever reads the images.
 
 `--dest` must be outside the repository; the fetch script refuses otherwise, and `.gitignore` keeps
 `data/` out as well.

@@ -1,0 +1,27 @@
+EXAMPLE GENERAL HOSPITAL, DEPARTMENT OF IMAGING
+FICTIONAL REPORT FOR A PUBLIC DATASET CASE. NOT FOR CLINICAL USE.
+THE FINDINGS RESTATE THE MAJORITY LABELS OF THE DATASET'S THREE READERS.
+
+Patient: Demo Person   MRN: 0000000   DOB: 01/01/1900
+Accession No: EX-2026-0002
+Referring physician: Dr. Jane Roe
+Exam date: 13/12/2026
+
+EXAMINATION: CT head without contrast.
+
+CLINICAL HISTORY: Not provided (public dataset case).
+
+TECHNIQUE: Axial images of the head were obtained without intravenous contrast. Series 2 is reconstructed at 5 mm and series 3 at 0.625 mm, both in a soft tissue kernel.
+
+COMPARISON: None.
+
+FINDINGS:
+There is no intracranial hemorrhage.
+There is no mass effect.
+There is no midline shift.
+There is no calvarial fracture.
+
+IMPRESSION:
+1. No intracranial hemorrhage, mass effect, midline shift or fracture.
+
+CQ500 readers' consensus, restated, 13/12/2026
