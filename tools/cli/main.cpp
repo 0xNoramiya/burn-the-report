@@ -3,6 +3,7 @@
 //
 //   btr-cli prompt                         the system prompt
 //   btr-cli series  STUDY                  the study's series, one line each (no patient fields)
+//   btr-cli sentences [REPORT]             the report's sentence ids, sections and what is sent
 //   btr-cli payload [REPORT] [--study DIR] the request body, exactly as sent
 //   btr-cli stream  [REPORT] [--study DIR] --record DIR
 //                                          one live request; the reply streams to stdout
@@ -28,6 +29,7 @@
 
 #include "lang/languagepack.h"
 #include "llm/client.h"
+#include "llm/payload.h"
 #include "llm/recording.h"
 #include "openui/library.h"
 #include "openui/qt/library.h"
@@ -112,6 +114,18 @@ int main(int argc, char** argv) {
         studyDir = p.isSet(studyOpt) ? p.value(studyOpt) : demo.studyDir;
     }
     const btr::LanguagePack& pack = btr::PackRegistry::english();
+    if (command == QLatin1String("sentences")) {
+        // The ids cards cite, with each sentence's section and whether it is sent.
+        const btr::Report r = btr::Report::parse(reportText, pack);
+        for (int i = 0; i < r.sentences.size(); ++i) {
+            const btr::Sentence& s = r.sentences.at(i);
+            out(QStringLiteral("%1 [%2]%3 %4\n")
+                    .arg(s.id, btr::sectionKey(s.section),
+                         s.instruction ? QStringLiteral(" withheld") : btr::llm::isSent(r, i) ? QString() : QStringLiteral(" not sent"),
+                         QString(s.text).replace(QLatin1Char('\n'), QLatin1Char(' '))));
+        }
+        return 0;
+    }
     btr::Study study = studyDir.isEmpty() ? btr::Study() : btr::loadStudy(studyDir);
     btr::Session session(pack, btr::Report::parse(reportText, pack), std::move(study));
     const QJsonArray messages = btr::llm::messages(btr::systemPrompt(*library), session.reportMessage());

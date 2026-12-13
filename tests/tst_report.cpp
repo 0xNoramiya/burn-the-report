@@ -60,8 +60,10 @@ private slots:
         QTest::newRow("approx.") << "Hematoma approx. 8 mm thick." << 1;
         QTest::newRow("vs.") << "Hemorrhage vs. calcification. Correlate." << 2;
         QTest::newRow("e.g.") << "Small vessel change, e.g. in the periventricular white matter." << 1;
-        QTest::newRow("cm.") << "Lesion measures 2 cm. In the left lobe." << 1;
-        QTest::newRow("mm.") << "Thickness 6 mm. Mass effect is mild." << 1;
+        // A unit ends a sentence like any word: radiology sentences often end in one.
+        QTest::newRow("cm at the end") << "Lesion measures 2 cm. It is in the left lobe." << 2;
+        QTest::newRow("mm at the end") << "Thickness 6 mm. Mass effect is mild." << 2;
+        QTest::newRow("mm then lower case") << "Thickness 6 mm. and stable." << 1;
         QTest::newRow("decimal") << "Measures 1.5 cm in diameter. Stable." << 2;
         QTest::newRow("question") << "Old infarct? Recommend MRI." << 2;
     }
