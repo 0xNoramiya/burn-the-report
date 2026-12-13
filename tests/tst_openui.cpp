@@ -70,16 +70,16 @@ private slots:
         QVERIFY(prompt.startsWith(QStringLiteral("You are Burn the Report.")));
     }
 
-    void ourTextHasNoEmDashes() {
+    void promptHasNoEmDashes() {
         // openui-qt's generator writes "Name(...)", a space, an em dash (U+2014), a space and the
-        // description; the text we wrote never uses one.
-        const QVariantMap o = lib::promptOptions();
-        QString ours = o.value("preamble").toString() + o.value("additionalRules").toStringList().join('\n') +
-                       o.value("examples").toStringList().join('\n');
+        // description. The prompt is shown byte for byte in the payload inspector, so the app sends
+        // " - " instead; the descriptions are otherwise the generator's.
+        QVERIFY(!prompt.contains(QChar(0x2014)));
         const QString domain = prompt.section(QStringLiteral("### Report workspace\n"), 1).section(QStringLiteral("\n\n"), 0, 0);
         QVERIFY(domain.contains(QStringLiteral("FindingCard(")));
-        for (const QString& line : domain.split('\n')) ours += line.section(QStringLiteral(" \u2014 "), 1);
-        QVERIFY(!ours.contains(QChar(0x2014)));
+        for (const QString& line : domain.split('\n'))
+            if (line.contains(QLatin1Char('('))) QVERIFY2(line.contains(QStringLiteral(") - ")), qPrintable(line));
+        QVERIFY(library->systemPrompt().contains(QChar(0x2014)));  // still the generator's, unchanged
     }
 
     void basePrograms() {

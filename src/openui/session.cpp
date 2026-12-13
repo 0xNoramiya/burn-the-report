@@ -26,7 +26,14 @@ OpenUILibrary* makeLibrary(QQmlEngine& engine, QObject* parent, const QString& d
     return library;
 }
 
-QString systemPrompt(const OpenUILibrary& library) { return library.systemPrompt(); }
+QString systemPrompt(const OpenUILibrary& library) {
+    // openui-qt's generator puts an em dash between each signature and its description; the prompt is
+    // shown byte for byte in the payload inspector, and this project's text uses none.
+    QString prompt = library.systemPrompt();
+    prompt.replace(QStringLiteral(" \u2014 "), QStringLiteral(" - "));
+    prompt.replace(QChar(0x2014), QLatin1Char('-'));
+    return prompt;
+}
 
 Session::Session(const LanguagePack& pack, Report report, Study study)
     : pack_(pack), report_(std::move(report)), study_(std::move(study)) {
