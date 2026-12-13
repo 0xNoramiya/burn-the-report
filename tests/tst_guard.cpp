@@ -228,6 +228,18 @@ private slots:
         }
     }
 
+    void referenceToAMissingImage() {
+        // Series 3 skips image 45: in range, but not there.
+        QList<int> numbers;
+        for (int i = 1; i <= 60; ++i)
+            if (i != 45) numbers << i;
+        Guard gaps(report, en, {{3, 1, 60, numbers}, {4, 1, 60, {}}});
+        Card c = card(Kind::Finding, "S1", "right subdural hematoma");
+        c.series = 3;
+        c.image = 45;
+        QVERIFY(codes(gaps.check(c)).contains("reference.no-image"));
+    }
+
     // 7. Patient language
     void patientLanguage_data() {
         QTest::addColumn<QString>("text");

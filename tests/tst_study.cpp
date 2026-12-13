@@ -1,0 +1,336 @@
+// SPDX-License-Identifier: MIT
+// Opening studies: DICOMDIR and folder scans, sorting, multi-frame, every transfer syntax, zips,
+// and the series index that is all the model learns about the images.
+#include <QtCore/private/qzipwriter_p.h>
+#include <QtTest>
+
+#include <QJsonDocument>
+#include <QRandomGenerator>
+
+#include "imaging/decode.h"
+#include "lang/languagepack.h"
+#include "study/phantom.h"
+#include "study/seriesindex.h"
+#include "study/study.h"
+#include "study/writer.h"
+
+using namespace btr;
+
+namespace {
+
+dicom::WriteSpec small(int seriesNumber, std::optional<int> instance, double z) {
+    dicom::WriteSpec w;
+    w.width = 16;
+    w.height = 12;
+    w.values = QVector<float>(16 * 12, float(z));
+    w.seriesUid = dicom::uidFor(QStringLiteral("test/series/%1").arg(seriesNumber));
+    w.seriesNumber = seriesNumber;
+    w.instanceNumber = instance;
+    w.position = QVector3D(0, 0, float(z));
+    w.orientation = std::array<double, 6>{1, 0, 0, 0, 1, 0};
+    return w;
+}
+
+}  // namespace
+
+class TestStudy : public QObject {
+    Q_OBJECT
+    QTemporaryDir tmp;
+    QString phantomDir;
+    Study phantom;
+
+    QString path(const QString& name) const { return tmp.filePath(name); }
+
+private slots:
+    void initTestCase() {
+        QStandardPaths::setTestModeEnabled(true);
+        QVERIFY(tmp.isValid());
+        phantomDir = path(QStringLiteral("phantom"));
+        QString error;
+        QVERIFY2(phantom::write(phantomDir, &error), qPrintable(error));
+        phantom = loadStudy(phantomDir);
+    }
+
+    void phantomFromDicomdir() {
+        QVERIFY(phantom.fromDicomdir);
+        QVERIFY(phantom.skipped.isEmpty());
+        QCOMPARE(phantom.series.size(), 2);
+        const Series& brain = phantom.series.at(0);
+        const Series& bone = phantom.series.at(1);
+        QCOMPARE(brain.number, phantom::kBrain.number);
+        QCOMPARE(bone.number, phantom::kBone.number);
+        QCOMPARE(brain.images.size(), phantom::kBrain.slices);
+        QCOMPARE(bone.images.size(), phantom::kBone.slices);
+        for (int i = 0; i < brain.images.size(); ++i) {
+            QCOMPARE(brain.images.at(i).number, i + 1);
+            QCOMPARE(brain.images.at(i).position->z(), float(phantom::zOf(phantom::kBrain, i + 1)));
+        }
+        QCOMPARE(brain.description, QStringLiteral("HEAD AXIAL 5MM BRAIN"));
+        QCOMPARE(brain.sliceThickness, 5.0);
+        QCOMPARE(brain.images.first().windows.size(), 1);
+        QCOMPARE(brain.images.first().windows.first().name, QStringLiteral("BRAIN"));
+        QCOMPARE(brain.images.first().spacingRow, phantom::kSpacing);
+        QCOMPARE(planeOf(brain), QStringLiteral("axial"));
+    }
+
+    void sameStudyWithoutTheDicomdir() {
+        const QString copy = path(QStringLiteral("scan"));
+        QVERIFY(QDir().mkpath(copy));
+        for (const Series& s : phantom.series)
+            for (const Image& im : s.images) {
+                const QString to = copy + QLatin1Char('/') + QDir(phantomDir).relativeFilePath(im.path);
+                QDir().mkpath(QFileInfo(to).absolutePath());
+                QVERIFY(QFile::copy(im.path, to));
+            }
+        QFile junk(copy + QStringLiteral("/notes.txt"));
+        QVERIFY(junk.open(QIODevice::WriteOnly));
+        junk.write("not DICOM");
+        junk.close();
+        const Study scanned = loadStudy(copy);
+        QVERIFY(!scanned.fromDicomdir);
+        QCOMPARE(scanned.series.size(), 2);
+        QCOMPARE(scanned.imageCount(), phantom.imageCount());
+        QCOMPARE(scanned.skipped.size(), 1);
+        QCOMPARE(scanned.skipped.first().reason, QStringLiteral("not a DICOM file"));
+    }
+
+    void dicomdirNamesAreCaseInsensitive() {
+        const QString copy = path(QStringLiteral("lower"));
+        QDir().mkpath(copy + QStringLiteral("/dicom/se2"));
+        QVERIFY(QFile::copy(phantomDir + QStringLiteral("/DICOMDIR"), copy + QStringLiteral("/dicomdir")));
+        for (const Image& im : phantom.series.at(0).images)
+            QVERIFY(QFile::copy(im.path, copy + QStringLiteral("/dicom/se2/") + QFileInfo(im.path).fileName().toLower()));
+        const QStringList files = dicomdirFiles(copy + QStringLiteral("/dicomdir"));
+        QCOMPARE(files.size(), phantom.imageCount());
+        QVERIFY(QFile::exists(files.first()));
+        const Study s = loadStudy(copy);
+        QVERIFY(s.fromDicomdir);
+        QCOMPARE(s.series.size(), 1);  // series 3's files are not there
+        QCOMPARE(s.skipped.size(), phantom.series.at(1).images.size());
+        QCOMPARE(s.skipped.first().reason, QStringLiteral("file is missing"));
+    }
+
+    void decodesToHounsfieldUnits() {
+        Decoder decoder;
+        const Series& brain = phantom.series.at(0);
+        const int index = brain.indexOf(phantom::imageAt(phantom::kBrain, 40));
+        QVERIFY(index >= 0);
+        const Image& im = brain.images.at(index);
+        QString error;
+        const Pixels px = decoder.decode(im, &error);
+        QVERIFY2(!px.isNull(), qPrintable(error));
+        QCOMPARE(px.width, phantom::kSize);
+        QCOMPARE(px.unit, QStringLiteral("HU"));
+        QVERIFY(!px.invert);
+        QCOMPARE(px.at(0, 0), -1000.0f);
+        // Away from edges every pixel is the phantom's value plus noise.
+        int checked = 0;
+        for (int row = 8; row < phantom::kSize - 8; row += 7)
+            for (int col = 8; col < phantom::kSize - 8; col += 7) {
+                auto at = [&](double dc, double dr) {
+                    const double x0 = -(phantom::kSize - 1) * phantom::kSpacing / 2;
+                    return phantom::valueAt(QVector3D(float(x0 + (col + dc) * phantom::kSpacing),
+                                                      float(x0 + (row + dr) * phantom::kSpacing), float(im.position->z())));
+                };
+                const float v = at(0, 0);
+                if (at(-1.5, 0) != v || at(1.5, 0) != v || at(0, -1.5) != v || at(0, 1.5) != v) continue;
+                QVERIFY2(std::abs(px.at(col, row) - v) <= 4 * phantom::kBrain.noise + 0.5,
+                         qPrintable(QStringLiteral("(%1,%2): %3 vs %4").arg(col).arg(row).arg(px.at(col, row)).arg(v)));
+                ++checked;
+            }
+        QVERIFY(checked > 500);
+    }
+
+    void seriesIndexIsAllowListedAndRedacted() {
+        const QJsonArray index = seriesIndex(phantom, PackRegistry::english());
+        QCOMPARE(index.size(), 2);
+        for (const QJsonValue& v : index)
+            for (const QString& key : v.toObject().keys()) QVERIFY2(seriesIndexKeys().contains(key), qPrintable(key));
+        const QJsonObject brain = index.at(0).toObject();
+        QCOMPARE(brain.value("series").toInt(), 2);
+        QCOMPARE(brain.value("images").toInt(), 28);
+        QCOMPARE(brain.value("firstImage").toInt(), 1);
+        QCOMPARE(brain.value("lastImage").toInt(), 28);
+        QCOMPARE(brain.value("plane").toString(), QStringLiteral("axial"));
+        QCOMPARE(brain.value("sliceThicknessMm").toDouble(), 5.0);
+        const QString json = QString::fromUtf8(QJsonDocument(index).toJson());
+        for (const QString& id : phantom::identifiers()) QVERIFY2(!json.contains(id), qPrintable(id));
+        QVERIFY(!json.contains(QStringLiteral("2.25.")));  // no UIDs
+        QVERIFY(!json.contains(QStringLiteral("SYNTHETIC")));  // nor the study description
+        QVERIFY(!json.contains(phantomDir));
+
+        Study s = phantom;
+        s.series[0].description = QStringLiteral("HEAD MRN: 1234567 Dr. Jane Roe");
+        const QString d = seriesIndex(s, PackRegistry::english()).at(0).toObject().value("description").toString();
+        QVERIFY2(!d.contains(QStringLiteral("1234567")) && !d.contains(QStringLiteral("Roe")), qPrintable(d));
+    }
+
+    void guardSeriesInfo() {
+        const QList<guard::SeriesInfo> info = seriesInfo(phantom);
+        QCOMPARE(info.size(), 2);
+        QCOMPARE(info.at(1).number, 3);
+        QCOMPARE(info.at(1).firstImage, 1);
+        QCOMPARE(info.at(1).lastImage, 56);
+        QCOMPARE(info.at(1).images.size(), 56);
+    }
+
+    void transferSyntaxes_data() {
+        QTest::addColumn<int>("syntax");
+        QTest::addColumn<bool>("isSigned");
+        QTest::newRow("explicit little") << int(dicom::Syntax::ExplicitLittle) << true;
+        QTest::newRow("implicit little") << int(dicom::Syntax::ImplicitLittle) << true;
+        QTest::newRow("explicit big") << int(dicom::Syntax::ExplicitBig) << true;
+        QTest::newRow("deflated") << int(dicom::Syntax::Deflated) << true;
+        QTest::newRow("JPEG lossless") << int(dicom::Syntax::JpegLossless) << false;
+        QTest::newRow("JPEG-LS lossless") << int(dicom::Syntax::JpegLs) << true;
+        QTest::newRow("JPEG 2000 lossless") << int(dicom::Syntax::Jpeg2000Lossless) << true;
+        QTest::newRow("RLE") << int(dicom::Syntax::Rle) << true;
+    }
+    void transferSyntaxes() {
+        QFETCH(int, syntax);
+        QFETCH(bool, isSigned);
+        dicom::WriteSpec w = small(9, 1, 0);
+        w.width = 40;
+        w.height = 30;
+        w.syntax = dicom::Syntax(syntax);
+        w.isSigned = isSigned;
+        w.bitsStored = 16;
+        w.intercept = isSigned ? 0 : -1024;
+        QRandomGenerator rng(7);
+        w.values.resize(w.width * w.height);
+        for (float& v : w.values) v = float(rng.bounded(-1024, 3000));
+        const QString file = path(QStringLiteral("ts/%1.dcm").arg(syntax));
+        QString error;
+        QVERIFY2(dicom::writeImage(file, w, &error), qPrintable(error));
+        Decoder decoder;
+        const Pixels px = decoder.decode({file, 0, 1, {}, {}, 0, 0, 30, 40, {}}, &error);
+        QVERIFY2(!px.isNull(), qPrintable(error));
+        QCOMPARE(px.values, w.values);
+    }
+
+    void signedValuesWithFewerStoredBits() {
+        dicom::WriteSpec w = small(9, 1, 0);
+        w.isSigned = true;
+        w.bitsStored = 12;
+        w.intercept = 0;
+        for (int i = 0; i < w.values.size(); ++i) w.values[i] = float((i * 37) % 4096 - 2048);
+        const QString file = path(QStringLiteral("signed12.dcm"));
+        QString error;
+        QVERIFY2(dicom::writeImage(file, w, &error), qPrintable(error));
+        const Pixels px = Decoder().decode({file, 0, 1, {}, {}, 0, 0, 12, 16, {}}, &error);
+        QCOMPARE(px.values, w.values);
+        QCOMPARE(px.minValue, -2048.0f);
+    }
+
+    void monochrome1IsFlagged() {
+        dicom::WriteSpec w = small(9, 1, 0);
+        w.monochrome1 = true;
+        w.modality = QStringLiteral("CR");
+        const QString file = path(QStringLiteral("mono1.dcm"));
+        QString error;
+        QVERIFY2(dicom::writeImage(file, w, &error), qPrintable(error));
+        const Pixels px = Decoder().decode({file, 0, 1, {}, {}, 0, 0, 12, 16, {}}, &error);
+        QVERIFY(px.invert);
+        QVERIFY(px.unit.isEmpty());
+    }
+
+    void multiFrameFilesBecomeImages() {
+        const QString dir = path(QStringLiteral("multi"));
+        dicom::WriteSpec w = small(5, 1, 0);
+        w.frames = 3;
+        w.values.clear();
+        for (int f = 0; f < 3; ++f) w.values += QVector<float>(16 * 12, float(100 * (f + 1)));
+        QString error;
+        QVERIFY2(dicom::writeImage(dir + QStringLiteral("/mf.dcm"), w, &error), qPrintable(error));
+        const Study s = loadStudy(dir);
+        QCOMPARE(s.series.size(), 1);
+        QCOMPARE(s.series.first().images.size(), 3);
+        QCOMPARE(s.series.first().images.at(2).number, 3);
+        QCOMPARE(s.series.first().images.at(2).frame, 2);
+        Decoder decoder;
+        QCOMPARE(decoder.decode(s.series.first().images.at(1)).at(3, 3), 200.0f);
+        QCOMPARE(decoder.decode(s.series.first().images.at(2)).at(3, 3), 300.0f);
+    }
+
+    void sortsByPositionWhenNumbersAreMissingOrRepeated() {
+        for (const bool missing : {true, false}) {
+            const QString dir = path(missing ? QStringLiteral("nonum") : QStringLiteral("dupnum"));
+            const double zs[] = {20, -10, 0, 10, -20};
+            QString error;
+            for (int i = 0; i < 5; ++i)
+                QVERIFY(dicom::writeImage(dir + QStringLiteral("/f%1.dcm").arg(i),
+                                          small(4, missing ? std::nullopt : std::optional(1), zs[i]), &error));
+            const Study s = loadStudy(dir);
+            QCOMPARE(s.series.size(), 1);
+            const Series& series = s.series.first();
+            for (int i = 0; i < 5; ++i) QCOMPARE(series.images.at(i).position->z(), float(-20 + 10 * i));
+            if (missing)
+                for (int i = 0; i < 5; ++i) QCOMPARE(series.images.at(i).number, i + 1);
+        }
+    }
+
+    void sharedSeriesNumbersAreSeparated() {
+        const QString dir = path(QStringLiteral("shared"));
+        QString error;
+        dicom::WriteSpec a = small(7, 1, 0), b = small(7, 1, 0);
+        b.seriesUid = dicom::uidFor(QStringLiteral("another"));
+        QVERIFY(dicom::writeImage(dir + QStringLiteral("/a.dcm"), a, &error));
+        QVERIFY(dicom::writeImage(dir + QStringLiteral("/b.dcm"), b, &error));
+        const Study s = loadStudy(dir);
+        QCOMPARE(s.series.size(), 2);
+        QVERIFY(s.series.at(0).number != s.series.at(1).number);
+    }
+
+    void zipArchives() {
+        const QString zipPath = path(QStringLiteral("study.zip"));
+        {
+            QFile f(zipPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            QZipWriter zip(&f);
+            for (const Image& im : phantom.series.at(0).images.mid(0, 3)) {
+                QFile in(im.path);
+                QVERIFY(in.open(QIODevice::ReadOnly));
+                zip.addFile(QStringLiteral("CASE/") + QFileInfo(im.path).fileName(), in.readAll());
+            }
+        }
+        const Study s = loadStudy(zipPath);
+        QCOMPARE(s.series.size(), 1);
+        QCOMPARE(s.series.first().images.size(), 3);
+
+        const QString evil = path(QStringLiteral("evil.zip"));
+        {
+            QFile f(evil);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            QZipWriter zip(&f);
+            zip.addFile(QStringLiteral("../../outside.dcm"), QByteArray("x"));
+        }
+        // Qt's reader drops "../" from entry names, and loadStudy checks every target too:
+        // whatever the archive says, nothing is written outside the folder it is extracted to.
+        const Study bad = loadStudy(evil);
+        QVERIFY(bad.series.isEmpty());
+        QCOMPARE(bad.skipped.size(), 1);
+        const QString zipRoot =
+            QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)).filePath(QStringLiteral("zip"));
+        QVERIFY2(QFileInfo(bad.skipped.first().path).absoluteFilePath().startsWith(zipRoot + QLatin1Char('/')),
+                 qPrintable(bad.skipped.first().path));
+        QVERIFY(!QFile::exists(QFileInfo(zipRoot).absolutePath() + QStringLiteral("/outside.dcm")));
+    }
+
+    void cleanupTestCase() {
+        QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)).removeRecursively();
+    }
+
+    void phantomIsTheSameEveryRun() {
+        const QString again = path(QStringLiteral("again"));
+        QString error;
+        QVERIFY(phantom::write(again, &error));
+        for (const QString& rel : {QStringLiteral("DICOM/SE2/IM0014"), QStringLiteral("DICOM/SE3/IM0030"), QStringLiteral("DICOMDIR")}) {
+            QFile a(QDir(phantomDir).filePath(rel)), b(QDir(again).filePath(rel));
+            QVERIFY(a.open(QIODevice::ReadOnly) && b.open(QIODevice::ReadOnly));
+            QVERIFY2(a.readAll() == b.readAll(), qPrintable(rel));
+        }
+    }
+};
+
+QTEST_GUILESS_MAIN(TestStudy)
+#include "tst_study.moc"

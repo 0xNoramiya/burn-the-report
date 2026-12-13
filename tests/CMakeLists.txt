@@ -10,3 +10,7 @@ endfunction()
 btr_test(tst_report btr_core)
 btr_test(tst_guard btr_core)
 btr_test(tst_redact btr_core)
+
+if(BTR_WITH_DICOM)
+  btr_test(tst_study btr_dicom Qt6::CorePrivate)
+endif()

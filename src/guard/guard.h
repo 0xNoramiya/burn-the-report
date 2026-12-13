@@ -50,10 +50,12 @@ struct Verdict {
     bool locationSpecified = false;  // the card has a series (and image) the report cites
 };
 
-/// One series as the study has it: number and its instance number range.
+/// One series as the study has it: number, image number range and, when known, every number in it
+/// (series can skip numbers).
 struct SeriesInfo {
     int number = 0;
     int firstImage = 0, lastImage = 0;
+    QList<int> images;
 };
 
 /// Where a sentence points: "series 3, image 45", "Se 4 Im 20-24", "(image 12)".

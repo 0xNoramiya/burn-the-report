@@ -337,6 +337,9 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
                      .arg(info->firstImage)
                      .arg(info->lastImage)
                      .arg(*card.image));
+        } else if (card.image && !info->images.isEmpty() && !info->images.contains(*card.image)) {
+            fail(Check::Reference, QStringLiteral("reference.no-image"),
+                 QStringLiteral("Series %1 has no image %2.").arg(*card.series).arg(*card.image));
         }
         bool cited = false;
         for (const Citation& c : citations(sentence->outbound, pack_)) {
