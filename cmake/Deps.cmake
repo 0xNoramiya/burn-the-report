@@ -18,6 +18,8 @@ if(UNIX AND NOT APPLE AND NOT BTR_PKG_CONFIG)
   # D-Bus interface only; the app never falls back to a plain-text file (QKeychain::isAvailable).
   message(STATUS "burn-the-report: pkg-config not found, building QtKeychain without libsecret")
   set(LIBSECRET_SUPPORT OFF CACHE BOOL "" FORCE)
+elseif(UNIX AND NOT APPLE)
+  set(LIBSECRET_SUPPORT ON CACHE BOOL "" FORCE)
 endif()
 FetchContent_Declare(qtkeychain GIT_REPOSITORY https://github.com/frankosterfeld/qtkeychain.git GIT_TAG 0.18.0
                      GIT_SHALLOW TRUE SYSTEM EXCLUDE_FROM_ALL)
