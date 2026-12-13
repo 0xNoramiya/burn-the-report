@@ -18,6 +18,9 @@ reports have not been run yet (see "Still to do").
   phantom, so every citation can be checked against its series.
 - **Models**: the seven free models on OpenUI Cloud (`https://api.thesys.dev/v1`). The paid ones
   answered "needs credits", and no credits were bought for this.
+- **The prompt** was openui-qt's generated system prompt as it was then, with an em dash between
+  each component signature and its description. The app now sends " - " there instead (it is shown
+  byte for byte in the payload inspector); nothing else in the prompt changed.
 - **Each run** is what the app does: `btr-cli stream` sends the app's exact payload (system prompt,
   the phantom's series index, the redacted report), records the reply, and runs the guard. When
   the model's own output has errors, the app's single correction is sent and its patch is checked on
@@ -119,6 +122,18 @@ held-out score.
 | `google/gemini-4-carbon-free` | 14/21 | 233 | 95.7% | 95.7% | 97.1% | 8 | 8 | 0 | 2 | 0 | 0/0 | 0 | 44.4 s (80.2 s) | 48.6 s (86.0 s) |
 | `google/gemini-4-hydrogen-free` | 14/21 | 228 | 99.1% | 99.1% | 97.1% | 0 | 0 | 0 | 2 | 0 | 0/0 | 0 | 26.0 s (31.5 s) | 29.6 s (35.2 s) |
 | `google/gemini-4-neon-free` | 14/21 | 242 | 95.9% | 95.9% | 97.1% | 8 | 8 | 0 | 2 | 0 | 0/0 | 0 | 59.8 s (76.9 s) | 64.4 s (81.5 s) |
+
+Of the cards the separate check found faithful, the guard verified, per model, as run and now:
+
+| Model | As run | Now |
+| --- | ---: | ---: |
+| `google/gemini-3.1-flash-lite-free` | 90.0% | 91.1% |
+| `google/gemini-3.1-pro-free` | 96.5% | 98.2% |
+| `google/gemini-3.5-flash-free` | 93.7% | 97.6% |
+| `google/gemini-3.6-flash-free` | 93.0% | 97.0% |
+| `google/gemini-4-carbon-free` | 96.4% | 99.1% |
+| `google/gemini-4-hydrogen-free` | 96.5% | 99.1% |
+| `google/gemini-4-neon-free` | 96.6% | 99.1% |
 
 Still missed: 0. The 27 guard-only fails left, read by hand:
 
