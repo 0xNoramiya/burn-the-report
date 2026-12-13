@@ -9,6 +9,7 @@
 #include "lang/languagepack.h"
 #include "openui/library.h"
 #include "openui/qt/library.h"
+#include "llm/recording.h"
 #include "openui/session.h"
 #include "study/phantom.h"
 #include "study/writer.h"
@@ -141,6 +142,46 @@ private slots:
         // A component the schema does not allow in Findings is a parse error, and if it renders at
         // all it is flagged as not a report card.
         QVERIFY(!c.parseErrors.isEmpty() || cs.contains(QStringLiteral("x1:card.not-a-report-card")));
+    }
+
+    // "A without B" as one FindingCard: fine when a NegativeChip shows B, a failure at the end of the
+    // stream when nothing does.
+    void negatedPartMustBeShown() {
+        const LanguagePack& en = PackRegistry::english();
+        const char* report = "FINDINGS:\nSmall right effusion without pneumothorax.\nThe heart is normal.\n";
+        Session s(en, Report::parse(QString::fromLatin1(report), en), Study());
+        const QString head = QStringLiteral(
+            "root = Workspace(viewer, report, strip, [findings, negatives])\n"
+            "findings = Findings([f1, pin1, o1])\n"
+            "f1 = FindingCard(\"f1\", \"Small right effusion\", \"S1\", \"Small right effusion without pneumothorax\")\n"
+            "pin1 = PinPrompt(\"f1\")\n"
+            "o1 = Note(\"S2\", \"The heart is normal\", \"Heart normal\")\n");
+        const QString shown = head + QStringLiteral(
+            "negatives = Negatives([n1])\n"
+            "n1 = NegativeChip(\"S1\", \"without pneumothorax\", \"No pneumothorax\")\n");
+        const QString missing = head + QStringLiteral("negatives = Negatives([])\n");
+        QCOMPARE(s.check(*library, s.baseProgram(), shown, true).assessment.summary.failed, 0);
+        const Session::Checked bad = s.check(*library, s.baseProgram(), missing, true);
+        QVERIFY(codes(bad.assessment).contains(QStringLiteral("f1:polarity.negative-not-shown")));
+        QVERIFY2(bad.assessment.summary.failed == 1, qPrintable(codes(bad.assessment).join(QLatin1Char(','))));
+        // While streaming the chips may still be coming: not judged yet.
+        QCOMPARE(s.check(*library, s.baseProgram(), missing, false).assessment.summary.failed, 0);
+    }
+
+    void recordedDemoStreamPasses() {
+        QString error;
+        const Demo demo = prepareDemo(&error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        llm::Recording rec;
+        QVERIFY2(llm::Recording::load(demo.streamPath, &rec, &error), qPrintable(error));
+        const LanguagePack& en = PackRegistry::english();
+        Session s(en, Report::parse(demo.reportText, en), loadStudy(demo.studyDir));
+        const Session::Checked c = s.check(*library, s.baseProgram(), rec.text(), true);
+        QVERIFY2(c.parseErrors.isEmpty(), qPrintable(c.parseErrors.join('\n')));
+        QVERIFY2(codes(c.assessment).isEmpty(), qPrintable(codes(c.assessment).join('\n')));
+        QCOMPARE(c.assessment.summary.failed, 0);
+        QCOMPARE(c.assessment.summary.unmapped, 0);
+        QVERIFY(c.assessment.summary.verified >= 12);
     }
 
     void streamingCardsAreNotCountedYet() {

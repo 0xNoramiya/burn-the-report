@@ -246,7 +246,10 @@ QVariantMap promptOptions() {
                        "from that sentence: the same words, case, numbers and punctuation. No paraphrase, no "
                        "ellipsis, nothing from another sentence. Quote the part that carries the claim."),
         QStringLiteral("A sentence that states something present and something absent (\"A without B\") gets one "
-                       "card for each, each with its own quote."),
+                       "card for each, each with its own quote: a FindingCard quoting A and a NegativeChip quoting "
+                       "\"without B\"."),
+        QStringLiteral("One kind of card per claim: a Note never repeats a sentence that a FindingCard, NegativeChip "
+                       "or Recommendation already claims."),
         QStringLiteral("Titles, labels and locations use only facts in the quote: no number or unit that is not in "
                        "the quote, never a side (right, left, bilateral) other than the quote's, no new findings, "
                        "no severity words the quote does not use."),

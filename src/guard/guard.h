@@ -100,6 +100,7 @@ public:
     [[nodiscard]] Summary summarize(const QList<Card>& cards, const QList<Verdict>& verdicts) const;
 
     [[nodiscard]] const Report& report() const { return report_; }
+    [[nodiscard]] const LanguagePack& pack() const { return pack_; }
 
 private:
     const Report& report_;

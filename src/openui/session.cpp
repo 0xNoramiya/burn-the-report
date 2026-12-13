@@ -61,7 +61,7 @@ Session::Checked Session::check(const OpenUILibrary& library, const QString& pre
                                         QString::fromStdString(e.code), QString::fromStdString(e.message));
     if (r->root) {
         out.hasRoot = true;
-        out.assessment = cards::assess(*r->root, *guard_, patient, textPack);
+        out.assessment = cards::assess(*r->root, *guard_, patient, textPack, complete);
     }
     return out;
 }

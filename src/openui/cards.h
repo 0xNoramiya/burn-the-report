@@ -36,8 +36,10 @@ struct Assessment {
 
 /// Walks `root` and checks every card. `patient`: the cards are written for the patient (the
 /// patient-language rules apply to all of them). `textPack`: the language of the card text.
+/// `final`: the stream has ended, so checks across cards run too (a FindingCard whose quote also
+/// negates something needs a NegativeChip showing that negative).
 Assessment assess(const openui::Element& root, const guard::Guard& guard, bool patient = false,
-                  const LanguagePack* textPack = nullptr);
+                  const LanguagePack* textPack = nullptr, bool final = true);
 
 /// Components the rail may hold besides cards (containers and app-written parts).
 const QStringList& structuralComponents();
