@@ -66,7 +66,8 @@ jobs:
           case "$RUNNER_OS" in
             Linux) app=build/src/ui/burn-the-report ;;
             macOS) app=build/src/ui/burn-the-report.app/Contents/MacOS/burn-the-report ;;
-            Windows) app=build/src/ui/burn-the-report.exe; export QT_QPA_FONTDIR='C:\Windows\Fonts' ;;
+            # qt_standard_project_setup puts Windows executables in the build root, beside any DLLs.
+            Windows) app=build/burn-the-report.exe; export QT_QPA_FONTDIR='C:\Windows\Fonts' ;;
           esac
           "$app" --demo --smoke | tee smoke.txt
           grep -q "smoke: OK" smoke.txt
