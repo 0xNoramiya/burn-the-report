@@ -14,6 +14,15 @@ option(BTR_FUZZ "Also build the libFuzzer targets (clang)" OFF)
 if(BTR_BUILD_APP AND NOT BTR_WITH_DICOM)
   message(FATAL_ERROR "The app needs BTR_WITH_DICOM")
 endif()
+if(BTR_FUZZ)
+  if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    message(FATAL_ERROR "BTR_FUZZ needs clang: the targets are libFuzzer's")
+  endif()
+  # Everything built from source, GDCM and its codecs included, reports coverage to libFuzzer and
+  # runs under AddressSanitizer. Qt comes prebuilt and is not instrumented.
+  add_compile_options(-fsanitize=fuzzer-no-link,address -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address)
+endif()
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core)
 if(BTR_WITH_DICOM OR BTR_BUILD_APP)
