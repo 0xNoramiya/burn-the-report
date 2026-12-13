@@ -3,6 +3,7 @@
 #pragma once
 
 #include <QList>
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 
@@ -27,6 +28,14 @@ QList<Token> tokenize(const QString& s);
 /// Where `phrase` (already lower case) occurs in `tokens` as whole tokens, as [first, last] token
 /// indexes. Matching is case-insensitive.
 QList<QPair<int, int>> findPhrase(const QList<Token>& tokens, const QString& phrase);
+
+/// The same, for a phrase already tokenized into lower-case words.
+QList<QPair<int, int>> findPhrase(const QList<Token>& tokens, const QStringList& words);
+
+/// A compiled regular expression for `pattern`, built once per thread and kept: the patterns the
+/// guard and the redaction use come from the language pack and are matched on every card. Returned
+/// by value (a shared copy), so nothing dangles when the cache grows.
+QRegularExpression regex(const QString& pattern, QRegularExpression::PatternOptions options = {});
 
 /// True when a phrase from `phrases` occurs in `s` as whole words.
 bool containsAny(const QString& s, const QStringList& phrases, QString* which = nullptr);

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "redact.h"
 
+#include "common/text.h"
+
 #include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
@@ -76,10 +78,10 @@ QList<Span> find(const QString& text, const LanguagePack& pack) {
     QStringList everyLabel;
     for (auto it = ids.constBegin(); it != ids.constEnd(); ++it)
         if (it.key() != QLatin1String("honorifics")) everyLabel += it.value();
-    const QRegularExpression anyLabel(
+    const QRegularExpression& anyLabel = text::regex(
         QStringLiteral("(?<![\\w])(?:%1)\\s*(?:no\\.?|number)?\\s*[:#]").arg(alternation(everyLabel)), CI | UP);
     // ", MRN 123": a label after a comma or semicolon ends a value even without a colon.
-    const QRegularExpression listedLabel(QStringLiteral("[,;|]\\s*(?:%1)(?![\\w])").arg(alternation(everyLabel)),
+    const QRegularExpression& listedLabel = text::regex(QStringLiteral("[,;|]\\s*(?:%1)(?![\\w])").arg(alternation(everyLabel)),
                                          CI | UP);
 
     // Labelled values. Short labels ("to", "cc", "pt") count only at a line start.
@@ -88,7 +90,7 @@ QList<Span> find(const QString& text, const LanguagePack& pack) {
     for (const auto& [key, type] : textual) {
         for (const QString& label : ids.value(QLatin1String(key))) {
             const QString lead = label.size() <= 4 ? QStringLiteral("(?:^|\\n)\\s*") : QStringLiteral("(?<![\\w])");
-            const QRegularExpression re(
+            const QRegularExpression& re = text::regex(
                 QStringLiteral("%1(?:%2)\\s*[:#]\\s*").arg(lead, alternation({label})), CI | UP);
             auto it = re.globalMatch(text);
             while (it.hasNext()) {
@@ -107,7 +109,7 @@ QList<Span> find(const QString& text, const LanguagePack& pack) {
     for (const auto& [key, type] : numeric) {
         const QStringList labels = ids.value(QLatin1String(key));
         if (labels.isEmpty()) continue;
-        const QRegularExpression re(
+        const QRegularExpression& re = text::regex(
             QStringLiteral("(?<![\\w])(?:%1)\\.?\\s*(?:no\\.?|number|#)?\\s*[:#]?\\s*"
                            "([A-Za-z]{0,3}-?\\d[\\dA-Za-z/-]*(?: \\d[\\d/-]*)*)")
                 .arg(alternation(labels)),
@@ -120,7 +122,7 @@ QList<Span> find(const QString& text, const LanguagePack& pack) {
     if (!honor.isEmpty()) {
         QStringList bare;
         for (QString h : honor) bare.append(h.remove(QLatin1Char('.')));
-        const QRegularExpression re(
+        const QRegularExpression& re = text::regex(
             QStringLiteral("(?<![\\w])(?i:%1)\\.?[ \\t]+(\\p{Lu}[\\p{L}'’-]+(?:[ \\t]+(?:\\p{Lu}\\.(?=[ \\t]+\\p{Lu})|\\p{Lu}[\\p{L}'’-]+)){0,2})")
                 .arg(alternation(bare)),
             UP);
@@ -128,33 +130,33 @@ QList<Span> find(const QString& text, const LanguagePack& pack) {
     }
 
     // Patterns anywhere.
-    addAll(text, QRegularExpression(QStringLiteral("[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+"), UP), 0, QStringLiteral("email"), 2,
+    addAll(text, text::regex(QStringLiteral("[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+"), UP), 0, QStringLiteral("email"), 2,
            false, &found);
-    addAll(text, QRegularExpression(QStringLiteral("(?<![\\w-])\\d{3}-\\d{2}-\\d{4}(?![\\w-])")), 0,
+    addAll(text, text::regex(QStringLiteral("(?<![\\w-])\\d{3}-\\d{2}-\\d{4}(?![\\w-])")), 0,
            QStringLiteral("national-id"), 2, false, &found);
     const QString months = alternation(pack.months);
     const QRegularExpression dates[] = {
-        QRegularExpression(QStringLiteral("(?<![\\w./-])\\d{1,2}[/.-]\\d{1,2}[/.-](?:\\d{4}|\\d{2})(?![\\w/-]|\\.\\d)")),
-        QRegularExpression(QStringLiteral("(?<![\\w./-])\\d{4}[/.-]\\d{1,2}[/.-]\\d{1,2}(?![\\w/-]|\\.\\d)")),
+        text::regex(QStringLiteral("(?<![\\w./-])\\d{1,2}[/.-]\\d{1,2}[/.-](?:\\d{4}|\\d{2})(?![\\w/-]|\\.\\d)")),
+        text::regex(QStringLiteral("(?<![\\w./-])\\d{4}[/.-]\\d{1,2}[/.-]\\d{1,2}(?![\\w/-]|\\.\\d)")),
         QRegularExpression(
             QStringLiteral("(?<![\\w])\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?(?:%1)\\.?,?\\s+\\d{2,4}(?!\\w)").arg(months),
             CI | UP),
         QRegularExpression(
             QStringLiteral("(?<![\\w])(?:%1)\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{2,4}(?!\\w)").arg(months), CI | UP),
-        QRegularExpression(QStringLiteral("(?<![\\w])(?:%1)\\.?,?\\s+\\d{4}(?!\\w)").arg(months), CI | UP),
+        text::regex(QStringLiteral("(?<![\\w])(?:%1)\\.?,?\\s+\\d{4}(?!\\w)").arg(months), CI | UP),
     };
     for (const QRegularExpression& re : dates) addAll(text, re, 0, QStringLiteral("date"), 2, false, &found);
     addAll(text,
-           QRegularExpression(QStringLiteral(
+           text::regex(QStringLiteral(
                "(?<![\\w.+/-])(?:\\+\\d{1,3}[\\s.-]?)?(?:\\(\\d{1,4}\\)[\\s.-]?)?\\d{2,5}(?:[\\s.-]\\d{2,5}){1,4}(?![\\w/-]|\\.\\d)")),
            0, QStringLiteral("phone"), 1, false, &found, 7);
-    addAll(text, QRegularExpression(QStringLiteral("(?<![\\w])\\p{Lu}{1,2}\\d{6,8}\\p{Lu}?(?![\\w])"), UP), 0,
+    addAll(text, text::regex(QStringLiteral("(?<![\\w])\\p{Lu}{1,2}\\d{6,8}\\p{Lu}?(?![\\w])"), UP), 0,
            QStringLiteral("national-id"), 1, true, &found);
-    addAll(text, QRegularExpression(QStringLiteral("(?<![\\w])\\d{8,}(?![\\w])")), 0, QStringLiteral("digits"), 0, true,
+    addAll(text, text::regex(QStringLiteral("(?<![\\w])\\d{8,}(?![\\w])")), 0, QStringLiteral("digits"), 0, true,
            &found);
 
     // A date with a birth label before it is a date of birth.
-    const QRegularExpression dobLabel(
+    const QRegularExpression& dobLabel = text::regex(
         QStringLiteral("(?:%1)\\s*[:#]?\\s*$").arg(alternation(ids.value(QStringLiteral("dob")))), CI | UP);
     for (Found& f : found)
         if (f.span.type == QLatin1String("date")) {
@@ -176,7 +178,7 @@ QList<Span> find(const QString& text, const LanguagePack& pack) {
         }
     for (const QString& w : std::as_const(nameWords))
         addAll(text,
-               QRegularExpression(QStringLiteral("(?<![\\p{L}])%1(?![\\p{L}])").arg(QRegularExpression::escape(w)), CI | UP),
+               text::regex(QStringLiteral("(?<![\\p{L}])%1(?![\\p{L}])").arg(QRegularExpression::escape(w)), CI | UP),
                0, QStringLiteral("name"), 2, false, &found);
 
     // Sort, then merge overlaps: the higher priority keeps its type, the union is redacted.

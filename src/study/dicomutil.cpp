@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 #include "dicomutil.h"
 
+#include <QCoreApplication>
 #include <QFileInfo>
 #include <mutex>
 #include <set>
 
+#include "dicomcheck.h"
 #include "gdcmByteValue.h"
 #include "gdcmDataSet.h"
 #include "gdcmMediaStorage.h"
@@ -94,29 +96,31 @@ std::optional<int> integer(const gdcm::DataSet& ds, const gdcm::Tag& tag) {
 bool readHeader(const QString& path, Header* h, QString* why) {
     quietGdcm();
     if (!QFileInfo::exists(path)) {
-        *why = QStringLiteral("file is missing");
+        *why = QCoreApplication::translate("btr::study", "file is missing");
         return false;
     }
+    // GDCM allocates whatever a file declares; the structure is checked first.
+    if (!structureFitsFile(path, why)) return false;
     gdcm::Reader r;
     r.SetFileName(path.toLocal8Bit().constData());
     const std::set<gdcm::Tag> skip;
     if (!r.ReadUpToTag(gdcm::Tag(0x7fe0, 0x0010), skip)) {
-        *why = QStringLiteral("not a DICOM file");
+        *why = QCoreApplication::translate("btr::study", "not a DICOM file");
         return false;
     }
     const gdcm::DataSet& ds = r.GetFile().GetDataSet();
     gdcm::MediaStorage ms;
     ms.SetFromFile(r.GetFile());
     if (ms == gdcm::MediaStorage::MediaStorageDirectoryStorage) {
-        *why = QStringLiteral("a DICOMDIR, not an image");
+        *why = QCoreApplication::translate("btr::study", "a DICOMDIR, not an image");
         return false;
     }
     h->rows = integer(ds, gdcm::Tag(0x0028, 0x0010)).value_or(0);
     h->cols = integer(ds, gdcm::Tag(0x0028, 0x0011)).value_or(0);
     if (h->rows <= 0 || h->cols <= 0) {
         const QString modality = text(ds, gdcm::Tag(0x0008, 0x0060));
-        *why = modality.isEmpty() ? QStringLiteral("DICOM without an image")
-                                  : QStringLiteral("DICOM %1 without an image").arg(modality);
+        *why = modality.isEmpty() ? QCoreApplication::translate("btr::study", "DICOM without an image")
+                                  : QCoreApplication::translate("btr::study", "DICOM %1 without an image").arg(modality);
         return false;
     }
     const bool utf8 = text(ds, gdcm::Tag(0x0008, 0x0005)).contains(QLatin1String("ISO_IR 192"));
@@ -171,7 +175,7 @@ bool readHeader(const QString& path, Header* h, QString* why) {
     for (int i = 0; i < std::min(centers.size(), widths.size()); ++i)
         if (widths.at(i) > 0)
             h->windows.append({i < names.size() && !names.at(i).trimmed().isEmpty() ? names.at(i).trimmed()
-                                                                                     : QStringLiteral("Stored %1").arg(i + 1),
+                                                                                     : QCoreApplication::translate("btr::study", "Stored %1").arg(i + 1),
                                widths.at(i), centers.at(i)});
     return true;
 }

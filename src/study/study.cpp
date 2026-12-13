@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 #include "study.h"
 
+#include "dicomcheck.h"
+
+#include <QCoreApplication>
 #include <QtCore/private/qzipreader_p.h>
 
 #include <QCryptographicHash>
@@ -73,7 +76,7 @@ QString extractZip(const QString& zipPath, QString* error) {
     if (QDir(dest).exists()) return dest;
     QZipReader zip(&f);
     if (!zip.isReadable()) {
-        *error = QStringLiteral("not a readable zip file");
+        *error = QCoreApplication::translate("btr::study", "not a readable zip file");
         return {};
     }
     // Every entry must stay inside the destination: no "../" escapes.
@@ -81,7 +84,7 @@ QString extractZip(const QString& zipPath, QString* error) {
     for (const QZipReader::FileInfo& e : zip.fileInfoList()) {
         const QString target = QDir::cleanPath(base + QLatin1Char('/') + e.filePath);
         if (!target.startsWith(base + QLatin1Char('/'))) {
-            *error = QStringLiteral("zip entry outside the archive: %1").arg(e.filePath);
+            *error = QCoreApplication::translate("btr::study", "zip entry outside the archive: %1").arg(e.filePath);
             return {};
         }
         if (e.isDir) {
@@ -104,16 +107,21 @@ double dot(const QVector3D& a, const QVector3D& b) { return double(a.x()) * b.x(
 
 QStringList dicomdirFiles(const QString& dicomdirPath, QString* error) {
     dicom::quietGdcm();
+    QString structure;
+    if (!dicom::structureFitsFile(dicomdirPath, &structure)) {
+        if (error) *error = structure;
+        return {};
+    }
     gdcm::Reader r;
     r.SetFileName(dicomdirPath.toLocal8Bit().constData());
     if (!r.Read()) {
-        if (error) *error = QStringLiteral("cannot read DICOMDIR");
+        if (error) *error = QCoreApplication::translate("btr::study", "cannot read DICOMDIR");
         return {};
     }
     const gdcm::DataSet& ds = r.GetFile().GetDataSet();
     const gdcm::Tag records(0x0004, 0x1220);
     if (!ds.FindDataElement(records)) {
-        if (error) *error = QStringLiteral("DICOMDIR has no directory records");
+        if (error) *error = QCoreApplication::translate("btr::study", "DICOMDIR has no directory records");
         return {};
     }
     const gdcm::SmartPointer<gdcm::SequenceOfItems> sq = ds.GetDataElement(records).GetValueAsSQ();
@@ -187,7 +195,7 @@ Study loadStudy(const QString& rootIn, const Progress& progress, const std::func
         QString error;
         files = dicomdirFiles(dicomdir, &error);
         study.fromDicomdir = !files.isEmpty();
-        if (files.isEmpty()) study.skipped.append({dicomdir, error.isEmpty() ? QStringLiteral("DICOMDIR lists no images") : error});
+        if (files.isEmpty()) study.skipped.append({dicomdir, error.isEmpty() ? QCoreApplication::translate("btr::study", "DICOMDIR lists no images") : error});
     }
     if (files.isEmpty()) {
         if (QFileInfo(root).isFile()) {

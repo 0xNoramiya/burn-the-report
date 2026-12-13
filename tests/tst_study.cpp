@@ -9,6 +9,7 @@
 
 #include "imaging/decode.h"
 #include "lang/languagepack.h"
+#include "study/dicomcheck.h"
 #include "study/phantom.h"
 #include "study/seriesindex.h"
 #include "study/study.h"
@@ -35,6 +36,24 @@ dicom::WriteSpec small(int seriesNumber, std::optional<int> instance, double z) 
 }
 
 }  // namespace
+
+namespace structure {
+
+// Little helpers that write explicit VR little endian by hand, for the structure check.
+QByteArray le16(quint16 v) { return QByteArray(1, char(v & 0xFF)) + char(v >> 8); }
+QByteArray le32(quint32 v) { return le16(quint16(v & 0xFFFF)) + le16(quint16(v >> 16)); }
+QByteArray tag(quint16 g, quint16 e) { return le16(g) + le16(e); }
+QByteArray shortElement(quint16 g, quint16 e, const char* vr, const QByteArray& value) {
+    return tag(g, e) + QByteArray(vr, 2) + le16(quint16(value.size())) + value;
+}
+QByteArray meta(const QByteArray& syntax) {
+    QByteArray uid = syntax;
+    if (uid.size() % 2) uid += '\0';
+    return QByteArray(128, '\0') + "DICM" + shortElement(0x0002, 0x0010, "UI", uid);
+}
+const QByteArray kExplicit = "1.2.840.10008.1.2.1";
+
+}  // namespace structure
 
 class TestStudy : public QObject {
     Q_OBJECT
@@ -352,6 +371,100 @@ private slots:
         }
         QCOMPARE(findings, 8);
         QCOMPARE(impression, 3);
+    }
+
+
+    // ── the structure check run before GDCM ──
+
+    void phantomFilesFit() {
+        int files = 0;
+        for (QDirIterator it(phantomDir, QDir::Files, QDirIterator::Subdirectories); it.hasNext();) {
+            const QString f = it.next();
+            QString why;
+            QVERIFY2(dicom::structureFitsFile(f, &why), qPrintable(f + QStringLiteral(": ") + why));
+            ++files;
+        }
+        QVERIFY(files > 80);
+    }
+
+    void lengthPastTheEndIsRefused() {
+        using namespace structure;
+        QByteArray f = meta(kExplicit) + shortElement(0x0010, 0x0010, "PN", "Demo^Person ");
+        QVERIFY(dicom::structureFits(f));
+        // An OB element declaring 3.7 GB in a file of a few hundred bytes: what GDCM would allocate.
+        f += tag(0x0009, 0x0010) + QByteArray("OB\0\0", 4) + le32(0xE00DFFFE) + QByteArray(16, 'x');
+        QString why;
+        QVERIFY(!dicom::structureFits(f, &why));
+        QVERIFY2(why.startsWith(QStringLiteral("damaged DICOM file")), qPrintable(why));
+        QVERIFY2(why.contains(QStringLiteral("(0009,0010)")), qPrintable(why));
+    }
+
+    void unclosedSequenceIsRefused() {
+        using namespace structure;
+        const QByteArray open = meta(kExplicit) + tag(0x0008, 0x1140) + QByteArray("SQ\0\0", 4) + le32(0xFFFFFFFF) +
+                                tag(0xFFFE, 0xE000) + le32(0xFFFFFFFF) + shortElement(0x0008, 0x1150, "UI", "1.2");
+        QVERIFY(!dicom::structureFits(open));
+        const QByteArray closed = open + tag(0xFFFE, 0xE00D) + le32(0) + tag(0xFFFE, 0xE0DD) + le32(0);
+        QString why;
+        QVERIFY2(dicom::structureFits(closed, &why), qPrintable(why));
+    }
+
+    void deepNestingIsRefused() {
+        using namespace structure;
+        auto nested = [](int depth) {
+            QByteArray body = shortElement(0x0008, 0x0100, "SH", "X ");
+            for (int i = 0; i < depth; ++i)
+                body = tag(0x0040, 0xA730) + QByteArray("SQ\0\0", 4) + le32(0xFFFFFFFF) + tag(0xFFFE, 0xE000) +
+                       le32(0xFFFFFFFF) + body + tag(0xFFFE, 0xE00D) + le32(0) + tag(0xFFFE, 0xE0DD) + le32(0);
+            return meta(kExplicit) + body;
+        };
+        QString why;
+        QVERIFY2(dicom::structureFits(nested(8), &why), qPrintable(why));
+        QVERIFY(!dicom::structureFits(nested(dicom::kMaxDepth + 2), &why));
+    }
+
+    void deflateBombIsRefused() {
+        using namespace structure;
+        // 200 MB of one element, deflated to a few hundred KB. qCompress writes a size, a zlib header
+        // and a trailer around raw deflate data; the data set wants the raw stream.
+        const qsizetype size = qsizetype(200) << 20;
+        QByteArray dataSet = tag(0x0009, 0x1010) + QByteArray("OB\0\0", 4) + le32(quint32(size));
+        dataSet += QByteArray(size, '\0');
+        const QByteArray z = qCompress(dataSet, 9);
+        const QByteArray raw = z.mid(4 + 2, z.size() - 4 - 2 - 4);
+        dataSet = {};
+        const QByteArray bomb = meta("1.2.840.10008.1.2.1.99") + raw;
+        QVERIFY(bomb.size() < (2 << 20));
+        QString why;
+        QVERIFY(!dicom::structureFits(bomb, &why));
+        QVERIFY2(why.contains(QStringLiteral("inflates past")), qPrintable(why));
+    }
+
+    void rawDataSetsAndGarbage() {
+        using namespace structure;
+        // No preamble: a raw explicit data set is read as one.
+        QVERIFY(dicom::structureFits(shortElement(0x0008, 0x0060, "CS", "CT")));
+        QString why;
+        QVERIFY(!dicom::structureFits(QByteArray("not a dicom file at all, just some text\n"), &why));
+        QCOMPARE(why, QStringLiteral("not a DICOM file"));
+        QVERIFY(!dicom::structureFitsFile(tmp.filePath(QStringLiteral("missing.dcm")), &why));
+    }
+
+    void fuzzFindingsAreRefusedQuickly() {
+        // Inputs fuzz/fuzz_dicom found: each made GDCM allocate gigabytes before the check existed.
+        const QDir dir(QStringLiteral(BTR_SOURCE_DIR "/fuzz/corpus/dicom-regressions"));
+        const QStringList files = dir.entryList(QDir::Files);
+        QVERIFY(files.size() >= 2);
+        for (const QString& name : files) {
+            QFile f(dir.filePath(name));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QByteArray bytes = f.readAll().mid(1);  // the first byte is the fuzzer's file-kind selector
+            QElapsedTimer t;
+            t.start();
+            QString why;
+            QVERIFY2(!dicom::structureFits(bytes, &why), qPrintable(name));
+            QVERIFY(t.elapsed() < 1000);
+        }
     }
 
     void cleanupTestCase() {

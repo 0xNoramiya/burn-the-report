@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "decode.h"
 
+#include <QCoreApplication>
 #include <algorithm>
 #include <cstring>
 #include <limits>
@@ -8,6 +9,7 @@
 
 #include "gdcmImage.h"
 #include "gdcmImageReader.h"
+#include "study/dicomcheck.h"
 #include "study/dicomutil.h"
 
 namespace btr {
@@ -59,23 +61,25 @@ QList<Pixels> Decoder::decodeFile(const QString& path, QString* error) {
         return QList<Pixels>();
     };
     dicom::quietGdcm();
+    QString structure;
+    if (!dicom::structureFitsFile(path, &structure)) return fail(structure);
     gdcm::ImageReader r;
     r.SetFileName(path.toLocal8Bit().constData());
-    if (!r.Read()) return fail(QStringLiteral("cannot read the image"));
+    if (!r.Read()) return fail(QCoreApplication::translate("btr::imaging", "cannot read the image"));
     const gdcm::Image& im = r.GetImage();
     const unsigned* dims = im.GetDimensions();
     const int width = int(dims[0]), height = int(dims[1]);
     const int frames = im.GetNumberOfDimensions() > 2 ? int(dims[2]) : 1;
-    if (width <= 0 || height <= 0) return fail(QStringLiteral("image has no size"));
+    if (width <= 0 || height <= 0) return fail(QCoreApplication::translate("btr::imaging", "image has no size"));
     const gdcm::PixelFormat pf = im.GetPixelFormat();
     const int samples = pf.GetSamplesPerPixel();
-    if (samples != 1 && samples != 3) return fail(QStringLiteral("%1 samples per pixel is not supported").arg(samples));
+    if (samples != 1 && samples != 3) return fail(QCoreApplication::translate("btr::imaging", "%1 samples per pixel is not supported").arg(samples));
     std::vector<char> buf(im.GetBufferLength());
-    if (!im.GetBuffer(buf.data())) return fail(QStringLiteral("cannot decode the pixel data (transfer syntax %1)")
+    if (!im.GetBuffer(buf.data())) return fail(QCoreApplication::translate("btr::imaging", "cannot decode the pixel data (transfer syntax %1)")
                                                     .arg(QString::fromLatin1(gdcm::TransferSyntax::GetTSString(im.GetTransferSyntax()))));
     const qsizetype count = qsizetype(width) * height;
     const qsizetype frameBytes = count * samples * pf.GetPixelSize() / samples;
-    if (qsizetype(buf.size()) < frameBytes * frames) return fail(QStringLiteral("pixel data is shorter than the image"));
+    if (qsizetype(buf.size()) < frameBytes * frames) return fail(QCoreApplication::translate("btr::imaging", "pixel data is shorter than the image"));
 
     const gdcm::PhotometricInterpretation pi = im.GetPhotometricInterpretation();
     const bool invert = pi == gdcm::PhotometricInterpretation::MONOCHROME1;
@@ -105,7 +109,7 @@ QList<Pixels> Decoder::decodeFile(const QString& path, QString* error) {
             case gdcm::PixelFormat::INT32: toFloat<qint32>(src, count, samples, p.values.data()); break;
             case gdcm::PixelFormat::FLOAT32: toFloat<float>(src, count, samples, p.values.data()); break;
             case gdcm::PixelFormat::FLOAT64: toFloat<double>(src, count, samples, p.values.data()); break;
-            default: return fail(QStringLiteral("pixel type is not supported"));
+            default: return fail(QCoreApplication::translate("btr::imaging", "pixel type is not supported"));
         }
         if (samples == 1 && pf.GetScalarType() != gdcm::PixelFormat::FLOAT32 && pf.GetScalarType() != gdcm::PixelFormat::FLOAT64)
             fixBits(p.values, pf.GetBitsStored(), pf.GetBitsAllocated(), pf.GetPixelRepresentation() == 1);
@@ -129,7 +133,7 @@ QList<Pixels> Decoder::decodeFile(const QString& path, QString* error) {
 Pixels Decoder::decode(const Image& image, QString* error) {
     const QList<Pixels> frames = decodeFile(image.path, error);
     if (image.frame < 0 || image.frame >= frames.size()) {
-        if (error && error->isEmpty()) *error = QStringLiteral("frame %1 is not in the file").arg(image.frame + 1);
+        if (error && error->isEmpty()) *error = QCoreApplication::translate("btr::imaging", "frame %1 is not in the file").arg(image.frame + 1);
         return {};
     }
     return frames.at(image.frame);

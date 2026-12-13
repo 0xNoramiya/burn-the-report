@@ -17,12 +17,15 @@ if(BTR_WITH_DICOM)
   qt_add_library(btr_dicom STATIC
     study/study.h study/study.cpp
     study/dicomutil.h study/dicomutil.cpp
+    study/dicomcheck.h study/dicomcheck.cpp
     study/seriesindex.h study/seriesindex.cpp
     study/writer.h study/writer.cpp
     study/phantom.h study/phantom.cpp
     imaging/decode.h imaging/decode.cpp
     imaging/presets.h imaging/presets.cpp)
-  target_link_libraries(btr_dicom PUBLIC btr_core Qt6::Gui PRIVATE Qt6::CorePrivate btr_gdcm)
+  target_link_libraries(btr_dicom PUBLIC btr_core Qt6::Gui PRIVATE Qt6::CorePrivate btr_gdcm gdcmzlib)
+  # gdcm_zlib.h: the zlib GDCM bundles, for the deflated-data-set check in study/dicomcheck.cpp
+  target_include_directories(btr_dicom SYSTEM PRIVATE ${gdcm_SOURCE_DIR}/Utilities ${gdcm_BINARY_DIR}/Utilities)
   btr_warnings(btr_dicom)
 endif()
 

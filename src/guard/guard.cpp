@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "guard.h"
 
+#include <QCoreApplication>
 #include <QRegularExpression>
 #include <algorithm>
 #include <cmath>
@@ -43,7 +44,7 @@ QList<Citation> citations(const QString& sentence, const LanguagePack& pack) {
     QList<Mention> mentions;
     auto scan = [&](const QStringList& labels, bool series) {
         for (const QString& label : labels) {
-            const QRegularExpression re(
+            const QRegularExpression& re = text::regex(
                 QStringLiteral("(?<![\\w])%1\\.?\\s*[:#]?\\s*(\\d{1,5})(?:\\s*(?:-|–|to)\\s*(\\d{1,5}))?(?!\\d)")
                     .arg(QRegularExpression::escape(label)),
                 QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption);
@@ -83,6 +84,44 @@ QList<Citation> citations(const QString& sentence, const LanguagePack& pack) {
 
 // ── Polarity ───────────────────────────────────────────────────────────────────────────────────
 
+namespace {
+
+enum Role { Plain, Pre, Post, Term, Pseudo };
+struct Phrase {
+    QStringList words;  // lower case, tokenized
+    Role role;
+};
+
+/// The pack's negation phrases, tokenized, longest first and pseudo-negations before cues of the
+/// same length, so "no change" never reads as "no". Built once per thread and pack contents.
+QList<Phrase> negationPhrases(const LanguagePack& pack) {
+    thread_local QHash<QString, QList<Phrase>> cache;
+    const QChar sep(0x1f), group(0x1e);
+    const QString key = pack.negationPseudo.join(sep) + group + pack.negationPre.join(sep) + group +
+                        pack.negationPost.join(sep) + group + pack.negationTerminators.join(sep);
+    const auto found = cache.constFind(key);
+    if (found != cache.cend()) return *found;
+    QList<Phrase> phrases;
+    auto add = [&phrases](const QStringList& list, Role role) {
+        for (const QString& p : list) {
+            QStringList words;
+            for (const text::Token& t : text::tokenize(p)) words << t.lower;
+            if (!words.isEmpty()) phrases.append({words, role});
+        }
+    };
+    add(pack.negationPseudo, Pseudo);
+    add(pack.negationPre, Pre);
+    add(pack.negationPost, Post);
+    add(pack.negationTerminators, Term);
+    std::stable_sort(phrases.begin(), phrases.end(),
+                     [](const Phrase& a, const Phrase& b) { return a.words.size() > b.words.size(); });
+    if (cache.size() > 64) cache.clear();
+    cache.insert(key, phrases);
+    return phrases;
+}
+
+}  // namespace
+
 Polarity polarity(const QString& input, const LanguagePack& pack) {
     const QString s = text::normalize(input);
     const QList<text::Token> t = text::tokenize(s);
@@ -92,35 +131,22 @@ Polarity polarity(const QString& input, const LanguagePack& pack) {
     QList<int> gap(n, 0);  // 0 none, 1 comma, 2 hard
     for (int i = 1; i < n; ++i) {
         const QString between = s.mid(t.at(i - 1).end, t.at(i).start - t.at(i - 1).end);
-        if (between.contains(QRegularExpression(QStringLiteral("[;:.!?()\\[\\]]"))))
+        static const QRegularExpression hard(QStringLiteral("[;:.!?()\\[\\]]"));
+        if (between.contains(hard))
             gap[i] = 2;
         else if (between.contains(QLatin1Char(',')))
             gap[i] = 1;
     }
 
-    enum Role { Plain, Pre, Post, Term, Pseudo };
     QList<Role> role(n, Plain);
-    struct Phrase {
-        QString text;
-        Role role;
-    };
-    QList<Phrase> phrases;
-    for (const QString& p : pack.negationPseudo) phrases.append({p, Pseudo});
-    for (const QString& p : pack.negationPre) phrases.append({p, Pre});
-    for (const QString& p : pack.negationPost) phrases.append({p, Post});
-    for (const QString& p : pack.negationTerminators) phrases.append({p, Term});
-    // Longest phrase first, then pseudo before cues, so "no change" never reads as "no".
-    std::stable_sort(phrases.begin(), phrases.end(), [](const Phrase& a, const Phrase& b) {
-        const auto la = text::tokenize(a.text).size(), lb = text::tokenize(b.text).size();
-        return la > lb;
-    });
+    const QList<Phrase> phrases = negationPhrases(pack);
     struct Cue {
         int first, last;
         Role role;
     };
     QList<Cue> cues;
     for (const Phrase& p : phrases)
-        for (const auto& [a, b] : text::findPhrase(t, p.text)) {
+        for (const auto& [a, b] : text::findPhrase(t, p.words)) {
             bool free = true;
             for (int k = a; k <= b && free; ++k) free = role.at(k) == Plain;
             for (int k = a + 1; k <= b && free; ++k) free = gap.at(k) == 0;
@@ -234,29 +260,29 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
     const QString quote = text::normalize(card.quote);
     if (!sentence) {
         fail(Check::Anchor, QStringLiteral("anchor.no-sentence"),
-             QStringLiteral("Sentence %1 is not in the report.").arg(card.sentenceId));
+             QCoreApplication::translate("btr::guard", "Sentence %1 is not in the report.").arg(card.sentenceId));
         v.passed = false;
         return v;
     }
     if (sentence->instruction) {
         fail(Check::Anchor, QStringLiteral("anchor.instruction"),
-             QStringLiteral("%1 reads like an instruction to a model. The app withheld it; no card can stand on it.")
+             QCoreApplication::translate("btr::guard", "%1 reads like an instruction to a model. The app withheld it; no card can stand on it.")
                  .arg(card.sentenceId));
         v.passed = false;
         return v;
     }
     const QString sent = text::normalize(sentence->outbound);
     if (quote.isEmpty()) {
-        fail(Check::Anchor, QStringLiteral("anchor.empty"), QStringLiteral("The card quotes nothing."));
+        fail(Check::Anchor, QStringLiteral("anchor.empty"), QCoreApplication::translate("btr::guard", "The card quotes nothing."));
     } else if (!sent.contains(quote)) {
         fail(Check::Anchor, QStringLiteral("anchor.not-substring"),
-             QStringLiteral("“%1” is not in %2.").arg(card.quote.left(120), card.sentenceId));
+             QCoreApplication::translate("btr::guard", "“%1” is not in %2.").arg(card.quote.left(120), card.sentenceId));
     } else if (card.kind != Kind::Explainer) {
         bool content = false;
         for (const text::Token& tk : text::tokenize(quote))
             content |= tk.number || !pack_.stopwords.contains(tk.lower);
         if (!content)
-            fail(Check::Anchor, QStringLiteral("anchor.trivial"), QStringLiteral("The quote has no content words."));
+            fail(Check::Anchor, QStringLiteral("anchor.trivial"), QCoreApplication::translate("btr::guard", "The quote has no content words."));
     }
 
     // The text the model wrote, and what it is checked against: the quote, or the whole sentence
@@ -271,10 +297,10 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
         const Polarity q = polarity(basis, pack_);
         if (card.kind == Kind::Finding && q.allNegated())
             fail(Check::Polarity, QStringLiteral("polarity.negated-quote"),
-                 QStringLiteral("The report negates this; it can only be a pertinent negative."));
+                 QCoreApplication::translate("btr::guard", "The report negates this; it can only be a pertinent negative."));
         if (card.kind == Kind::Negative && !q.anyNegated())
             fail(Check::Polarity, QStringLiteral("polarity.not-negated"),
-                 QStringLiteral("The quote negates nothing, so it can't be a pertinent negative."));
+                 QCoreApplication::translate("btr::guard", "The quote negates nothing, so it can't be a pertinent negative."));
         const Polarity title = polarity(card.title, tp);
         bool flipped = false;
         QString word;
@@ -294,7 +320,7 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
         }
         if (flipped)
             fail(Check::Polarity, QStringLiteral("polarity.flipped"),
-                 QStringLiteral("“%1” has the opposite polarity in the report.").arg(word));
+                 QCoreApplication::translate("btr::guard", "“%1” has the opposite polarity in the report.").arg(word));
     }
 
     // 4. Laterality: every side the card names, the quote names.
@@ -302,7 +328,7 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
     for (Side s : said)
         if (!source.contains(s))
             fail(Check::Laterality, QStringLiteral("laterality.mismatch"),
-                 QStringLiteral("The card says %1; the report doesn't, here.").arg(sideName(s)));
+                 QCoreApplication::translate("btr::guard", "The card says %1; the report doesn't, here.").arg(sideName(s)));
 
     // 5. Numbers and units: each one written appears in the quote, with the same unit.
     QList<Quantity> wNums, qNums;
@@ -315,7 +341,7 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
             ok |= sameValue(w.value, q.value) && (w.unit.isEmpty() || w.unit == q.unit);
         if (!ok)
             fail(Check::Numbers, QStringLiteral("numbers.not-in-quote"),
-                 QStringLiteral("“%1%2” is not in the report here.")
+                 QCoreApplication::translate("btr::guard", "“%1%2” is not in the report here.")
                      .arg(w.written, w.unit.isEmpty() ? QString() : QStringLiteral(" ") + w.unit));
     }
     for (const QString& u : std::as_const(wUnits)) {
@@ -323,30 +349,30 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
         for (const Quantity& q : std::as_const(qNums)) ok |= q.unit == u;
         if (!ok)
             fail(Check::Numbers, QStringLiteral("numbers.unit-not-in-quote"),
-                 QStringLiteral("The unit “%1” is not in the report here.").arg(u));
+                 QCoreApplication::translate("btr::guard", "The unit “%1” is not in the report here.").arg(u));
     }
 
     // 6. References: a cited series exists, the image is in its range, and the sentence cites it.
     if (card.image && !card.series) {
         fail(Check::Reference, QStringLiteral("reference.image-without-series"),
-             QStringLiteral("An image number without its series."));
+             QCoreApplication::translate("btr::guard", "An image number without its series."));
     } else if (card.series) {
         const SeriesInfo* info = nullptr;
         for (const SeriesInfo& s : series_)
             if (s.number == *card.series) info = &s;
         if (!info) {
             fail(Check::Reference, QStringLiteral("reference.no-series"),
-                 QStringLiteral("Series %1 is not in this study.").arg(*card.series));
+                 QCoreApplication::translate("btr::guard", "Series %1 is not in this study.").arg(*card.series));
         } else if (card.image && (*card.image < info->firstImage || *card.image > info->lastImage)) {
             fail(Check::Reference, QStringLiteral("reference.image-out-of-range"),
-                 QStringLiteral("Series %1 has images %2 to %3, not %4.")
+                 QCoreApplication::translate("btr::guard", "Series %1 has images %2 to %3, not %4.")
                      .arg(*card.series)
                      .arg(info->firstImage)
                      .arg(info->lastImage)
                      .arg(*card.image));
         } else if (card.image && !info->images.isEmpty() && !info->images.contains(*card.image)) {
             fail(Check::Reference, QStringLiteral("reference.no-image"),
-                 QStringLiteral("Series %1 has no image %2.").arg(*card.series).arg(*card.image));
+                 QCoreApplication::translate("btr::guard", "Series %1 has no image %2.").arg(*card.series).arg(*card.image));
         }
         // The citation comes from the card's sentence, or from the sentence it names in citedIn, which
         // must describe the same finding: a present (not negated) content word of the quote.
@@ -355,7 +381,7 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
             where = report_.sentence(card.citedIn);
             if (!where) {
                 fail(Check::Reference, QStringLiteral("reference.no-cited-sentence"),
-                     QStringLiteral("There is no sentence %1.").arg(card.citedIn));
+                     QCoreApplication::translate("btr::guard", "There is no sentence %1.").arg(card.citedIn));
             } else {
                 const Polarity a = polarity(card.quote, pack_), b = polarity(where->outbound, pack_);
                 bool shared = false;
@@ -364,7 +390,7 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
                         shared |= !a.negated.at(i) && !b.negated.at(j) && a.words.at(i) == b.words.at(j);
                 if (!shared)
                     fail(Check::Reference, QStringLiteral("reference.cited-other-finding"),
-                         QStringLiteral("%1 doesn't describe the same finding as the quote.").arg(card.citedIn));
+                         QCoreApplication::translate("btr::guard", "%1 doesn't describe the same finding as the quote.").arg(card.citedIn));
             }
         }
         bool cited = false;
@@ -377,9 +403,9 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
         }
         if (!cited)
             fail(Check::Reference, QStringLiteral("reference.not-cited"),
-                 QStringLiteral("The report doesn't place this sentence at series %1%2.")
+                 QCoreApplication::translate("btr::guard", "The report doesn't place this sentence at series %1%2.")
                      .arg(*card.series)
-                     .arg(card.image ? QStringLiteral(", image %1").arg(*card.image) : QString()));
+                     .arg(card.image ? QCoreApplication::translate("btr::guard", ", image %1").arg(*card.image) : QString()));
         v.locationSpecified = info && cited;
     }
 
@@ -391,7 +417,7 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
             QString which;
             if (text::containsAny(all, *list, &which))
                 fail(Check::PatientLanguage, QStringLiteral("patient.%1").arg(QLatin1String(name)),
-                     QStringLiteral("Plain-language text can't give %1 (“%2”).").arg(QLatin1String(name), which));
+                     QCoreApplication::translate("btr::guard", "Plain-language text can't give %1 (“%2”).").arg(QLatin1String(name), which));
         }
     }
 

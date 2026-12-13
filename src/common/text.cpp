@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "text.h"
 
+#include <QHash>
+
 #include <QRegularExpression>
 
 namespace btr::text {
@@ -86,6 +88,30 @@ QList<QPair<int, int>> findPhrase(const QList<Token>& tokens, const QString& phr
         if (ok) hits.append({i, i + static_cast<int>(p.size()) - 1});
     }
     return hits;
+}
+
+QList<QPair<int, int>> findPhrase(const QList<Token>& tokens, const QStringList& words) {
+    QList<QPair<int, int>> hits;
+    const qsizetype n = words.size();
+    if (n == 0) return hits;
+    for (qsizetype i = 0; i + n <= tokens.size(); ++i) {
+        bool ok = true;
+        for (qsizetype k = 0; k < n && ok; ++k) ok = tokens.at(i + k).lower == words.at(k);
+        if (ok) hits.append({int(i), int(i + n - 1)});
+    }
+    return hits;
+}
+
+QRegularExpression regex(const QString& pattern, QRegularExpression::PatternOptions options) {
+    thread_local QHash<QString, QRegularExpression> cache;
+    const QString key = QString::number(options.toInt()) + QLatin1Char('\x1f') + pattern;
+    auto it = cache.find(key);
+    if (it == cache.end()) {
+        if (cache.size() > 1024) cache.clear();  // patterns come from a few packs; this never fills
+        it = cache.insert(key, QRegularExpression(pattern, options));
+        it->optimize();
+    }
+    return *it;
 }
 
 bool containsAny(const QString& s, const QStringList& phrases, QString* which) {
