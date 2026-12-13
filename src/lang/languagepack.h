@@ -26,6 +26,9 @@ struct LanguagePack {
     QStringList abbreviations;
     QRegularExpression enumerator;
     QStringList negationPre, negationPost, negationTerminators, negationPseudo;
+    /// Words that state something is normal ("preserved", "none"): a pertinent negative may quote
+    /// them though they negate nothing.
+    QStringList normalWords;
     QSet<QString> stopwords;              // function words: not "content" for the polarity check
     QHash<QString, double> numberWords;   // "two" -> 2: numbers written out still count as numbers
     QHash<Side, QStringList> laterality;

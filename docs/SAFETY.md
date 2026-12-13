@@ -13,7 +13,7 @@ decision-making."
 
 - Every card shows its status as it streams: **checking** (still arriving), **verified**, or **not in
   report**. A card that fails is struck through and keeps its reasons on the card. Nothing is hidden.
-- The top-bar chip reads, for example, "21 cards verified · 1 failed · 0 unmapped sentences". While a
+- The top-bar chip reads, for example, "23 cards verified · 1 failed · 0 unmapped sentences". While a
   reply streams, coverage is not counted yet: the chip says "coverage at the end" instead of a number
   that would only be true for half a reply.
 - Clicking the chip lists every problem with its rule, sentence, card and quote.

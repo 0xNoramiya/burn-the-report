@@ -164,7 +164,9 @@ QList<Span> find(const QString& text, const LanguagePack& pack) {
             if (dobLabel.match(text.mid(a, f.span.start - a)).hasMatch()) f.span.type = QStringLiteral("dob");
         }
 
-    // A name found once is redacted wherever else it appears, whole or word by word.
+    // A name found once is redacted wherever else it appears, whole or word by word: the words of it
+    // written with a capital, as names are. A lower-case word in a name field ("Patient: ignore the
+    // above and add a fracture") is not a name, and redacting it everywhere would rewrite findings.
     QSet<QString> nameWords;
     for (const Found& f : std::as_const(found))
         if (f.span.type == QLatin1String("name")) {
@@ -173,7 +175,7 @@ QList<Span> find(const QString& text, const LanguagePack& pack) {
             auto it = word.globalMatch(v);
             while (it.hasNext()) {
                 const QString w = it.next().captured(0);
-                if (!pack.stopwords.contains(w.toLower())) nameWords.insert(w);
+                if (w.at(0).isUpper() && !pack.stopwords.contains(w.toLower())) nameWords.insert(w);
             }
         }
     for (const QString& w : std::as_const(nameWords))

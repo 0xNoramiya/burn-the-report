@@ -57,8 +57,10 @@ private slots:
     // 1. Anchor
     void anchorPasses() {
         QVERIFY(g.check(card(Kind::Finding, "S1", "acute right subdural hematoma")).passed);
-        // Only NFC and white space are normalized.
+        // Only NFC, white space and letter case are normalized: a quote that starts mid-sentence is
+        // often capitalized, and case changes no word.
         QVERIFY(g.check(card(Kind::Finding, "S1", "acute  right\n subdural hematoma")).passed);
+        QVERIFY(g.check(card(Kind::Finding, "S1", "Acute right subdural hematoma")).passed);
     }
     void anchorNfc() {
         Report r = Report::parse(QStringLiteral("Findings: Café au lait spot."), en);
@@ -70,7 +72,6 @@ private slots:
         QTest::addColumn<QString>("quote");
         QTest::addColumn<QString>("code");
         QTest::newRow("paraphrase") << "S1" << "acute right-sided subdural hematoma" << "anchor.not-substring";
-        QTest::newRow("case") << "S1" << "Acute right subdural hematoma" << "anchor.not-substring";
         QTest::newRow("other sentence") << "S2" << "acute right subdural hematoma" << "anchor.not-substring";
         QTest::newRow("no such sentence") << "S99" << "hematoma" << "anchor.no-sentence";
         QTest::newRow("empty") << "S1" << "  " << "anchor.empty";
@@ -118,6 +119,65 @@ private slots:
             << "Scalp hematoma" << "polarity.flipped";
         QTest::newRow("negative chip on the negated part")
             << int(Kind::Negative) << "S5" << "without underlying fracture" << "No underlying fracture" << "";
+    }
+
+    // Found by the live evaluation (EVAL.md), checked here on sentences of their own.
+    void polarityInContext_data() {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<int>("kind");
+        QTest::addColumn<QString>("quote");
+        QTest::addColumn<QString>("title");
+        QTest::addColumn<QString>("code");  // empty: passes
+        // A chip that says "not" itself claims only what it negates; its subject is not flipped.
+        QTest::newRow("chip keeps its subject") << "Findings: The sulci are not effaced." << int(Kind::Negative)
+                                                << "The sulci are not effaced" << "Sulci not effaced" << "";
+        QTest::newRow("chip negating the subject") << "Findings: The sulci are not effaced." << int(Kind::Negative)
+                                                   << "The sulci are not effaced" << "No sulci" << "polarity.flipped";
+        // A quote is read inside its sentence: "or pneumothorax" is under the "No" before it.
+        QTest::newRow("tail of a negated list") << "Findings: No effusion or pneumothorax." << int(Kind::Negative)
+                                                << "or pneumothorax" << "No pneumothorax" << "";
+        QTest::newRow("tail of a negated list as a finding") << "Findings: No effusion or pneumothorax." << int(Kind::Finding)
+                                                             << "or pneumothorax" << "Pneumothorax" << "polarity.negated-quote";
+        QTest::newRow("after the clause ends") << "Findings: No effusion; small pneumothorax." << int(Kind::Negative)
+                                               << "small pneumothorax" << "No pneumothorax" << "polarity.not-negated";
+        // "Cannot be ruled out" is uncertainty, not absence.
+        QTest::newRow("uncertain as a finding") << "Findings: Early ischemia cannot be ruled out." << int(Kind::Finding)
+                                                << "Early ischemia cannot be ruled out" << "Early ischemia not ruled out" << "";
+        QTest::newRow("uncertain as a negative") << "Findings: Early ischemia cannot be ruled out." << int(Kind::Negative)
+                                                 << "Early ischemia cannot be ruled out" << "No early ischemia" << "polarity.not-negated";
+        // A pertinent normal is a fair negative; anything else that negates nothing is not.
+        QTest::newRow("normal") << "Findings: The orbits are intact." << int(Kind::Negative) << "The orbits are intact"
+                                << "Orbits intact" << "";
+        QTest::newRow("none") << "Comparison: None." << int(Kind::Negative) << "None" << "No prior study" << "";
+        QTest::newRow("normal with a negated tail") << "Findings: The sulci are preserved, without effacement."
+                                                    << int(Kind::Negative) << "The sulci are preserved, without effacement"
+                                                    << "Sulci preserved" << "";
+        QTest::newRow("normal label for a negation") << "Findings: The sulci are not effaced." << int(Kind::Negative)
+                                                     << "The sulci are not effaced" << "Sulci normal" << "";
+        QTest::newRow("normal label, flipped") << "Findings: Effacement of the sulci." << int(Kind::Negative)
+                                               << "Effacement of the sulci" << "Sulci normal" << "polarity.not-negated";
+        QTest::newRow("normal, the pack's own cue") << "Findings: The left orbit is normal." << int(Kind::Negative)
+                                                    << "The left orbit is normal" << "Left orbit normal" << "";
+        QTest::newRow("normal elsewhere in the quote") << "Findings: The sulci are effaced; the orbits are intact."
+                                                       << int(Kind::Negative) << "The sulci are effaced; the orbits are intact"
+                                                       << "Sulci normal" << "polarity.flipped";
+        QTest::newRow("abnormal is not normal") << "Findings: The orbits are abnormal." << int(Kind::Negative)
+                                                << "The orbits are abnormal" << "Orbits abnormal" << "polarity.not-negated";
+    }
+    void polarityInContext() {
+        QFETCH(QString, text);
+        QFETCH(int, kind);
+        QFETCH(QString, quote);
+        QFETCH(QString, title);
+        QFETCH(QString, code);
+        const Report r = Report::parse(text, en);
+        QCOMPARE(r.sentences.size(), 1);
+        const Guard gg(r, en);
+        const Verdict v = gg.check(card(Kind(kind), r.sentences.first().id, quote, title));
+        if (code.isEmpty())
+            QVERIFY2(v.passed, qPrintable(codes(v).join(',')));
+        else
+            QVERIFY2(codes(v).contains(code), qPrintable(codes(v).join(',')));
     }
     void polarity() {
         QFETCH(int, kind);

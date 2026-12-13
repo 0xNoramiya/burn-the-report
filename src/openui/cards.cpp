@@ -146,12 +146,18 @@ struct Walker {
 namespace {
 
 /// The negated content words of a quote, lower case.
-QSet<QString> negatedWords(const QString& quote, const LanguagePack& pack) {
-    const guard::Polarity p = guard::polarity(quote, pack);
+/// The content words `quote` negates, read inside its sentence.
+QSet<QString> negatedWords(const QString& sentence, const QString& quote, const LanguagePack& pack) {
+    const guard::Polarity p = guard::polarityIn(sentence, quote, pack);
     QSet<QString> out;
     for (int i = 0; i < p.words.size(); ++i)
         if (p.negated.at(i)) out.insert(p.words.at(i));
     return out;
+}
+
+QSet<QString> contentWords(const QString& quote, const LanguagePack& pack) {
+    const guard::Polarity p = guard::polarity(quote, pack);
+    return QSet<QString>(p.words.cbegin(), p.words.cend());
 }
 
 }  // namespace
@@ -196,23 +202,29 @@ Assessment assess(const openui::Element& root, const guard::Guard& guard, bool p
             verdicts.append(a.verdict);
         }
     }
-    // Nothing dropped, across cards: "A without B" claimed by one FindingCard still has B shown as
-    // a negative. Checked at the end, when every NegativeChip has arrived.
+    // Nothing dropped, across cards: when a FindingCard quotes "A" from "A without B", B is shown by
+    // its own quote or by a negative chip in the rail. A card shows its quote, so a quote that keeps
+    // "without B" drops nothing. Checked at the end, when every chip has arrived.
     if (final) {
-        QSet<QString> shown;
+        QSet<QString> shown;  // words a passing chip shows absent
         for (const Assessed& a : std::as_const(w.out))
             if (a.component == QLatin1String("NegativeChip") && a.verdict.passed && !a.partial)
-                shown += negatedWords(a.card.quote, guard.pack());
+                if (const Sentence* s = guard.report().sentence(a.card.sentenceId))
+                    shown += negatedWords(s->outbound, a.card.quote, guard.pack());
         for (int i = 0; i < w.out.size(); ++i) {
             Assessed& a = w.out[i];
             if (a.component != QLatin1String("FindingCard") || a.partial || !a.verdict.passed) continue;
-            const QSet<QString> negated = negatedWords(a.card.quote, guard.pack());
-            if (negated.isEmpty() || negated.intersects(shown)) continue;
-            QStringList words(negated.begin(), negated.end());
+            const Sentence* s = guard.report().sentence(a.card.sentenceId);
+            if (!s) continue;
+            QSet<QString> dropped = negatedWords(s->outbound, s->outbound, guard.pack());
+            dropped -= contentWords(a.card.quote, guard.pack());
+            dropped -= shown;
+            if (dropped.isEmpty()) continue;
+            QStringList words(dropped.begin(), dropped.end());
             words.sort();
             a.verdict.problems.append({guard::Check::Polarity, QStringLiteral("polarity.negative-not-shown"),
-                                       QCoreApplication::translate("btr::cards", "The quote also says \"%1\" is absent, and no negative chip "
-                                                      "shows it.")
+                                       QCoreApplication::translate("btr::cards", "The sentence also says \"%1\" is absent; the quote leaves "
+                                                      "it out and no negative chip shows it.")
                                            .arg(words.join(QLatin1Char(' ')))});
             a.verdict.passed = false;
             verdicts[claimOf.at(i)] = a.verdict;

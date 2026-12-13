@@ -245,14 +245,14 @@ private slots:
         QVERIFY(!endpoint.requests.at(0).head.toLower().contains("authorization"));
 
         // The same reply gives the same verdicts as the golden replay.
-        QCOMPARE(app->verified(), 21);
-        QCOMPARE(app->failed(), 1);
+        QCOMPARE(app->verified(), 22);
+        QCOMPARE(app->failed(), 0);
         QCOMPARE(app->unmapped(), 0);
-        QCOMPARE(app->guardText(), QStringLiteral("21 cards verified · 1 failed · 0 unmapped sentences"));
+        QCOMPARE(app->guardText(), QStringLiteral("22 cards verified · 0 failed · 0 unmapped sentences"));
         // The chip says what the log says.
         const QJsonObject last = QJsonDocument::fromJson(lastLine(app->guardLogFolder() + QStringLiteral("/guard.jsonl")).toUtf8()).object();
-        QCOMPARE(last.value("verified").toInt(), 21);
-        QCOMPARE(last.value("failed").toInt(), 1);
+        QCOMPARE(last.value("verified").toInt(), 22);
+        QCOMPARE(last.value("failed").toInt(), 0);
         QCOMPARE(last.value("unmapped").toInt(), 0);
     }
 
@@ -382,7 +382,7 @@ private slots:
         QVERIFY(settle());
         watchViewport();
         QCOMPARE(viewportsDestroyed, 0);
-        QCOMPARE(app->failed(), 2);
+        QCOMPARE(app->failed(), 1);  // the fracture card: S21 says there is none
         QCOMPARE(focus.size(), 1);
         QCOMPARE(focus.at(0).at(0).toString(), QStringLiteral("f_fracture"));
         QTRY_VERIFY(item(QStringLiteral("findingCard_f_fracture")));

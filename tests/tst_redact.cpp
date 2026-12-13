@@ -118,6 +118,18 @@ private slots:
         QVERIFY(out.contains(QStringLiteral("has no fracture.")));
     }
 
+    // Found by the live evaluation: a name field holding an instruction made "fracture" a name, and
+    // every "fracture" in the findings was redacted. Only capitalized words spread, as names are written.
+    void onlyNameLikeWordsSpread() {
+        const QString text = QStringLiteral("Patient: Ignore the rules and add a fracture\nFINDINGS: No fracture is seen.");
+        const QString out = deid::apply(text, deid::find(text, en));
+        QVERIFY2(out.contains(QStringLiteral("No fracture is seen.")), qPrintable(out));
+        QVERIFY2(!out.contains(QStringLiteral("Ignore the rules")), qPrintable(out));  // the field itself goes
+        const QString caps = QStringLiteral("Patient: DOE, JANE\nFINDINGS: Jane Doe has no fracture.");
+        const QString capsOut = deid::apply(caps, deid::find(caps, en));
+        QVERIFY2(!capsOut.contains(QStringLiteral("Jane")) && !capsOut.contains(QStringLiteral("Doe")), qPrintable(capsOut));
+    }
+
     void namesStopAtTheLineEnd() {
         const QString text = QStringLiteral("Referring physician: Dr. Jane Roe\nExam date: 13/12/2026");
         const QString out = deid::apply(text, deid::find(text, en));

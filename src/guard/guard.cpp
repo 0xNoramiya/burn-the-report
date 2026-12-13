@@ -182,12 +182,44 @@ Polarity polarity(const QString& input, const LanguagePack& pack) {
         }
         out.cue |= scoped;
     }
-    for (int k = 0; k < n; ++k)
+    int clause = 0;
+    for (int k = 0; k < n; ++k) {
+        if (gap.at(k) == 2) ++clause;
         if (content(k)) {
             out.words.append(t.at(k).lower);
             out.negated.append(neg.at(k));
+            out.starts.append(t.at(k).start);
+            out.clauses.append(clause);
         }
+    }
     return out;
+}
+
+Polarity polarityIn(const QString& sentence, const QString& quote, const LanguagePack& pack) {
+    const QString s = text::normalize(sentence), q = text::normalize(quote);
+    const qsizetype at = s.indexOf(q, 0, Qt::CaseInsensitive);
+    if (q.isEmpty() || at < 0) return polarity(q, pack);
+    const Polarity whole = polarity(s, pack);
+    Polarity out;
+    for (int k = 0; k < whole.words.size(); ++k)
+        if (whole.starts.at(k) >= at && whole.starts.at(k) < at + q.size()) {
+            out.words.append(whole.words.at(k));
+            out.negated.append(whole.negated.at(k));
+            out.starts.append(whole.starts.at(k) - at);
+            out.clauses.append(whole.clauses.at(k));
+        }
+    out.cue = out.anyNegated();
+    return out;
+}
+
+bool statesNormal(const QString& quote, const LanguagePack& pack) {
+    const QList<text::Token> t = text::tokenize(text::normalize(quote));
+    for (const QString& phrase : pack.normalWords) {
+        QStringList words;
+        for (const text::Token& w : text::tokenize(phrase)) words << w.lower;
+        if (!words.isEmpty() && !text::findPhrase(t, words).isEmpty()) return true;
+    }
+    return false;
 }
 
 namespace {
@@ -247,7 +279,9 @@ bool sameValue(double a, double b) { return std::abs(a - b) < 1e-9; }
 // ── Guard ──────────────────────────────────────────────────────────────────────────────────────
 
 Guard::Guard(const Report& report, const LanguagePack& reportPack, QList<SeriesInfo> series)
-    : report_(report), pack_(reportPack), series_(std::move(series)) {}
+    : report_(report), pack_(reportPack), normalPack_(reportPack), series_(std::move(series)) {
+    normalPack_.negationPost += reportPack.normalWords;
+}
 
 Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
     const LanguagePack& tp = textPack ? *textPack : pack_;
@@ -255,7 +289,7 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
     v.cardId = card.id;
     auto fail = [&](Check c, const QString& code, const QString& msg) { v.problems.append({c, code, msg}); };
 
-    // 1. Anchor: the quote is in the sentence, exactly, after NFC and white space.
+    // 1. Anchor: the quote is in the sentence, exactly, after NFC and white space; letter case aside.
     const Sentence* sentence = report_.sentence(card.sentenceId);
     const QString quote = text::normalize(card.quote);
     if (!sentence) {
@@ -274,7 +308,7 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
     const QString sent = text::normalize(sentence->outbound);
     if (quote.isEmpty()) {
         fail(Check::Anchor, QStringLiteral("anchor.empty"), QCoreApplication::translate("btr::guard", "The card quotes nothing."));
-    } else if (!sent.contains(quote)) {
+    } else if (!sent.contains(quote, Qt::CaseInsensitive)) {
         fail(Check::Anchor, QStringLiteral("anchor.not-substring"),
              QCoreApplication::translate("btr::guard", "“%1” is not in %2.").arg(card.quote.left(120), card.sentenceId));
     } else if (card.kind != Kind::Explainer) {
@@ -294,24 +328,37 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
 
     // 3. Polarity: nothing flipped.
     if (card.kind == Kind::Finding || card.kind == Kind::Negative) {
-        const Polarity q = polarity(basis, pack_);
+        const Polarity q = card.kind == Kind::Explainer ? polarity(basis, pack_) : polarityIn(sent, basis, pack_);
+        // A pertinent normal ("The cisterns are patent") is a fair negative chip.
+        const bool normal = card.kind == Kind::Negative && statesNormal(basis, pack_);
         if (card.kind == Kind::Finding && q.allNegated())
             fail(Check::Polarity, QStringLiteral("polarity.negated-quote"),
                  QCoreApplication::translate("btr::guard", "The report negates this; it can only be a pertinent negative."));
-        if (card.kind == Kind::Negative && !q.anyNegated())
+        if (card.kind == Kind::Negative && !q.anyNegated() && !normal)
             fail(Check::Polarity, QStringLiteral("polarity.not-negated"),
                  QCoreApplication::translate("btr::guard", "The quote negates nothing, so it can't be a pertinent negative."));
         const Polarity title = polarity(card.title, tp);
+        // A finding's headline, and a chip's label that says "no" itself ("Ventricles not enlarged"),
+        // are compared word by word. Any other chip label states an absence or a normal finding
+        // ("No midline shift" as "Midline shift", "Ventricles normal"): each of its words must be
+        // negated, or described as normal, where the quote has it.
+        const bool literal = card.kind == Kind::Finding || title.anyNegated();
+        // A normal-style label ("Sulci normal") says its subject shows nothing abnormal: that holds
+        // when the subject's own clause negates something ("The sulci are not effaced").
+        const bool normalLabel = !literal && (normal || statesNormal(card.title, tp));
+        const Polarity scope = literal ? q : polarityIn(sent, basis, normalLabel ? normalPack_ : pack_);
+        QSet<int> negatedClauses;
+        for (int k = 0; k < scope.words.size(); ++k)
+            if (scope.negated.at(k)) negatedClauses.insert(scope.clauses.at(k));
         bool flipped = false;
         QString word;
         for (int i = 0; i < title.words.size() && !flipped; ++i) {
             bool seen = false, agree = false;
-            for (int k = 0; k < q.words.size(); ++k)
-                if (q.words.at(k) == title.words.at(i)) {
+            for (int k = 0; k < scope.words.size(); ++k)
+                if (scope.words.at(k) == title.words.at(i)) {
                     seen = true;
-                    // A negative chip's label states the absence whether or not it says "no".
-                    const bool want = card.kind == Kind::Negative ? true : title.negated.at(i);
-                    agree |= q.negated.at(k) == want;
+                    agree |= scope.negated.at(k) == (literal ? title.negated.at(i) : true) ||
+                             (normalLabel && negatedClauses.contains(scope.clauses.at(k)));
                 }
             if (seen && !agree) {
                 flipped = true;

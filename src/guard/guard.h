@@ -72,11 +72,19 @@ QList<Citation> citations(const QString& sentence, const LanguagePack& pack);
 struct Polarity {
     QList<QString> words;    // lower-case content tokens, in order
     QList<bool> negated;     // per content token
+    QList<qsizetype> starts;  // per content token: where it starts in the normalized text
+    QList<int> clauses;       // per content token: its clause, counted from 0 (";", ".", ":" and brackets end one)
     bool cue = false;        // a negation cue with a non-empty scope occurs
     [[nodiscard]] bool anyNegated() const { return negated.contains(true); }
     [[nodiscard]] bool allNegated() const { return !negated.isEmpty() && !negated.contains(false); }
 };
 Polarity polarity(const QString& text, const LanguagePack& pack);
+/// The polarity of `quote` as it reads inside `sentence`: "or fracture" quoted from "No hemorrhage
+/// or fracture." is negated. Both are normalized; `quote` must occur in `sentence` (case ignored),
+/// else it is judged alone.
+Polarity polarityIn(const QString& sentence, const QString& quote, const LanguagePack& pack);
+/// The quote states that something is normal ("is preserved", "None").
+bool statesNormal(const QString& quote, const LanguagePack& pack);
 
 struct Summary {
     int verified = 0, failed = 0, unmapped = 0;
@@ -105,6 +113,10 @@ public:
 private:
     const Report& report_;
     const LanguagePack& pack_;
+    /// The pack with its normal words ("patent", "preserved") read as negations after what they
+    /// describe, as the pack's "is normal" already is: "The cisterns are patent" says the cisterns show
+    /// nothing abnormal. Used for negative chips with a normal-style label.
+    LanguagePack normalPack_;
     QList<SeriesInfo> series_;
 };
 

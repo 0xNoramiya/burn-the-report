@@ -71,13 +71,14 @@ private slots:
     }
 
     void ourTextHasNoEmDashes() {
-        // openui-qt's generator writes "Name(...) — description"; the text we wrote never uses one.
+        // openui-qt's generator writes "Name(...)", a space, an em dash (U+2014), a space and the
+        // description; the text we wrote never uses one.
         const QVariantMap o = lib::promptOptions();
         QString ours = o.value("preamble").toString() + o.value("additionalRules").toStringList().join('\n') +
                        o.value("examples").toStringList().join('\n');
         const QString domain = prompt.section(QStringLiteral("### Report workspace\n"), 1).section(QStringLiteral("\n\n"), 0, 0);
         QVERIFY(domain.contains(QStringLiteral("FindingCard(")));
-        for (const QString& line : domain.split('\n')) ours += line.section(QStringLiteral(" — "), 1);
+        for (const QString& line : domain.split('\n')) ours += line.section(QStringLiteral(" \u2014 "), 1);
         QVERIFY(!ours.contains(QChar(0x2014)));
     }
 
@@ -150,10 +151,12 @@ private slots:
         const LanguagePack& en = PackRegistry::english();
         const char* report = "FINDINGS:\nSmall right effusion without pneumothorax.\nThe heart is normal.\n";
         Session s(en, Report::parse(QString::fromLatin1(report), en), Study());
+        // The card quotes only "Small right effusion": "without pneumothorax" is dropped unless a chip
+        // shows it.
         const QString head = QStringLiteral(
             "root = Workspace(viewer, report, strip, [findings, negatives])\n"
             "findings = Findings([f1, pin1, o1])\n"
-            "f1 = FindingCard(\"f1\", \"Small right effusion\", \"S1\", \"Small right effusion without pneumothorax\")\n"
+            "f1 = FindingCard(\"f1\", \"Small right effusion\", \"S1\", \"Small right effusion\")\n"
             "pin1 = PinPrompt(\"f1\")\n"
             "o1 = Note(\"S2\", \"The heart is normal\", \"Heart normal\")\n");
         const QString shown = head + QStringLiteral(
@@ -161,6 +164,12 @@ private slots:
             "n1 = NegativeChip(\"S1\", \"without pneumothorax\", \"No pneumothorax\")\n");
         const QString missing = head + QStringLiteral("negatives = Negatives([])\n");
         QCOMPARE(s.check(*library, s.baseProgram(), shown, true).assessment.summary.failed, 0);
+        // A card shows its quote: quoting the whole of "A without B" drops nothing.
+        QString whole = missing;
+        whole.replace(QStringLiteral("\"S1\", \"Small right effusion\")"),
+                      QStringLiteral("\"S1\", \"Small right effusion without pneumothorax\")"));
+        QVERIFY(whole != missing);
+        QCOMPARE(s.check(*library, s.baseProgram(), whole, true).assessment.summary.failed, 0);
         const Session::Checked bad = s.check(*library, s.baseProgram(), missing, true);
         QVERIFY(codes(bad.assessment).contains(QStringLiteral("f1:polarity.negative-not-shown")));
         QVERIFY2(bad.assessment.summary.failed == 1, qPrintable(codes(bad.assessment).join(QLatin1Char(','))));
@@ -177,22 +186,19 @@ private slots:
         QTest::addColumn<int>("verified");
         QTest::addColumn<int>("failed");
         QTest::addColumn<int>("unmapped");
-        const QString notNegated = QStringLiteral("n4:polarity.not-negated");  // "COMPARISON: None." as a negative
-        QTest::newRow("first reply") << QString() << false << QStringList{notNegated} << 21 << 1 << 0;
+        // "COMPARISON: None." as a negative chip (n4) passes: "none" states a pertinent normal.
+        QTest::newRow("first reply") << QString() << false << QStringList{} << 22 << 0 << 0;
         QTest::newRow("patient view") << QStringLiteral("patient-view") << true
-                                      << QStringList{QStringLiteral("r1:anchor.not-substring"), notNegated} << 20 << 2 << 1;
-        QTest::newRow("explain a term") << QStringLiteral("explain-subdural-hematoma") << false << QStringList{notNegated}
-                                        << 22 << 1 << 0;
-        QTest::newRow("explain a negative") << QStringLiteral("explain-midline-shift") << false << QStringList{notNegated}
-                                            << 22 << 1 << 0;
+                                      << QStringList{QStringLiteral("r1:anchor.not-substring")} << 21 << 1 << 1;
+        QTest::newRow("explain a term") << QStringLiteral("explain-subdural-hematoma") << false << QStringList{} << 23 << 0 << 0;
+        QTest::newRow("explain a negative") << QStringLiteral("explain-midline-shift") << false << QStringList{} << 23 << 0 << 0;
         QTest::newRow("negation trap") << QStringLiteral("negation-trap") << false
                                        << QStringList{QStringLiteral("f_fracture:polarity.negated-quote"),
-                                                      QStringLiteral("f_fracture:polarity.flipped"), notNegated}
-                                       << 22 << 2 << 0;
-        QTest::newRow("impression only") << QStringLiteral("impression-only") << false
-                                         << QStringList{QStringLiteral("i1:polarity.negative-not-shown"),
-                                                        QStringLiteral("i2:polarity.negative-not-shown")}
-                                         << 1 << 2 << 10;
+                                                      QStringLiteral("f_fracture:polarity.flipped")}
+                                       << 23 << 1 << 0;
+        // The impression cards quote "..., without midline shift" and "... without underlying
+        // fracture" whole, so with the negatives gone from the rail nothing is dropped.
+        QTest::newRow("impression only") << QStringLiteral("impression-only") << false << QStringList{} << 3 << 0 << 8;
     }
     void goldenReplays() {
         QFETCH(QString, followUp);

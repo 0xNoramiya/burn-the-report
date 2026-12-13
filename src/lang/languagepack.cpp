@@ -75,6 +75,7 @@ LanguagePack LanguagePack::fromJson(const QByteArray& json, QString* error) {
     p.negationPost = list(neg.value("post"));
     p.negationTerminators = list(neg.value("terminators"));
     p.negationPseudo = list(neg.value("pseudo"));
+    p.normalWords = list(neg.value("normal"));
     if (p.negationPre.isEmpty() && p.negationPost.isEmpty()) return fail(QCoreApplication::translate("btr::lang", "no negation cues"));
 
     for (const QString& w : list(o.value("stopwords"))) p.stopwords.insert(w);

@@ -18,7 +18,10 @@
     "pre": ["no evidence of", "no evidence for", "no signs of", "no sign of", "no definite", "no acute", "negative for", "free of", "absence of", "without", "rather than", "not", "no", "nor", "neither"],
     "post": ["is not seen", "are not seen", "not seen", "is not identified", "are not identified", "not identified", "not demonstrated", "not visualized", "is absent", "are absent", "absent", "is unremarkable", "are unremarkable", "unremarkable", "within normal limits", "is normal", "are normal", "has resolved", "have resolved", "resolved", "ruled out", "excluded"],
     "terminators": ["but", "however", "although", "though", "except", "apart from", "aside from", "which", "whereas", "while", "yet", "with the exception of"],
-    "pseudo": ["not only", "no change", "no significant change", "no interval change", "not changed", "unchanged"]
+    "pseudo": ["not only", "no change", "no significant change", "no interval change", "not changed", "unchanged",
+               "cannot be excluded", "can not be excluded", "cannot be ruled out", "can not be ruled out",
+               "not be excluded", "not be ruled out", "not excluded", "not ruled out"],
+    "normal": ["normal", "within normal limits", "preserved", "patent", "intact", "unremarkable", "none"]
   },
   "stopwords": ["a", "an", "the", "is", "are", "was", "were", "be", "been", "being", "there", "here", "this", "that", "these", "those", "it", "its", "of", "in", "on", "at", "to", "from", "by", "for", "and", "or", "as", "with", "within", "into", "onto", "over", "under", "along", "across", "seen", "noted", "identified", "demonstrated", "present", "evident", "visualized", "appears", "appear", "also", "again", "any", "some", "which", "has", "have", "had", "can", "may", "might", "could", "would", "should", "measuring", "measures", "measure", "approximately", "about", "up", "small", "large", "mild", "mildly", "moderate", "severe", "minimal", "slight", "slightly", "new", "acute", "chronic"],
   "numberWords": {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "single": 1, "double": 2, "twice": 2, "half": 0.5},
