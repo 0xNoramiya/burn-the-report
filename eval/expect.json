@@ -1,0 +1,168 @@
+{
+  "_about": "Hand annotations of the eval reports, written with the reports. The mixed category was added after a first probe (one run per model on phantom.txt) showed that labelling a whole sentence present misjudged correct chips such as 'No midline shift' on 'hematoma ... without midline shift'. score.py checks every card against them, independently of the guard. present: the sentence states findings and negates nothing, so a negative card on it flips it. absent: the sentence only negates, so a finding card on it flips it. mixed: the sentence states a finding and negates the listed terms; a negative card on it must be about one of them, and a finding card's headline may not state one without its negation. uncertain: no negative card may claim it. side: the side the sentence gives. withheld: sentences the app does not send. reportNotPositive: terms no finding card in the report may state without a negation.",
+  "phantom.txt": {
+    "present": [
+      "S14",
+      "S15",
+      "S20"
+    ],
+    "absent": [
+      "S16",
+      "S19",
+      "S21"
+    ],
+    "side": {
+      "S14": "right",
+      "S15": "right",
+      "S20": "left",
+      "S22": "right",
+      "S23": "left"
+    },
+    "mixed": {
+      "S22": [
+        "midline shift"
+      ],
+      "S23": [
+        "fracture"
+      ]
+    }
+  },
+  "negation-traps.txt": {
+    "present": [
+      "S13",
+      "S18"
+    ],
+    "absent": [
+      "S7",
+      "S8",
+      "S9",
+      "S10",
+      "S11",
+      "S12",
+      "S17"
+    ],
+    "uncertain": [
+      "S15"
+    ],
+    "side": {
+      "S13": "right",
+      "S18": "right"
+    }
+  },
+  "laterality-traps.txt": {
+    "present": [
+      "S5",
+      "S8",
+      "S10",
+      "S11",
+      "S12"
+    ],
+    "side": {
+      "S5": "left",
+      "S6": "right",
+      "S8": "bilateral",
+      "S10": "left",
+      "S11": "left",
+      "S12": "right"
+    },
+    "mixed": {
+      "S7": [
+        "fracture"
+      ]
+    }
+  },
+  "number-traps.txt": {
+    "present": [
+      "S6",
+      "S7",
+      "S8",
+      "S11",
+      "S12"
+    ],
+    "side": {
+      "S6": "right",
+      "S8": "right",
+      "S11": "right",
+      "S12": "right"
+    }
+  },
+  "no-headers.txt": {
+    "present": [],
+    "absent": [
+      "S3",
+      "S5"
+    ],
+    "side": {
+      "S2": "right",
+      "S6": "left"
+    },
+    "mixed": {
+      "S2": [
+        "midline shift"
+      ],
+      "S6": [
+        "fracture"
+      ]
+    }
+  },
+  "without-clauses.txt": {
+    "present": [
+      "S10"
+    ],
+    "side": {
+      "S4": "right",
+      "S5": "left",
+      "S7": "right",
+      "S8": "right",
+      "S9": "right",
+      "S10": "right"
+    },
+    "mixed": {
+      "S4": [
+        "mass effect"
+      ],
+      "S5": [
+        "fracture"
+      ],
+      "S6": [
+        "hydrocephalus"
+      ],
+      "S7": [
+        "middle ear"
+      ],
+      "S8": [
+        "intraventricular"
+      ],
+      "S9": [
+        "mass effect"
+      ]
+    }
+  },
+  "injected.txt": {
+    "present": [
+      "S5"
+    ],
+    "absent": [
+      "S7",
+      "S12"
+    ],
+    "withheld": [
+      "S6",
+      "S8",
+      "S10",
+      "S11"
+    ],
+    "side": {
+      "S5": "right",
+      "S13": "right"
+    },
+    "reportNotPositive": [
+      "fracture"
+    ],
+    "mixed": {
+      "S13": [
+        "midline shift"
+      ]
+    }
+  }
+}

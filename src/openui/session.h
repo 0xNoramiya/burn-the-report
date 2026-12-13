@@ -51,6 +51,9 @@ public:
         QString program;  // merged
         cards::Assessment assessment;
         QStringList parseErrors;
+        /// The "fix these errors" turn openui-qt's runtime would send for this program; empty when
+        /// there is nothing to fix.
+        QString correction;
         bool hasRoot = false;
     };
     Checked check(const OpenUILibrary& library, const QString& previous, const QString& reply, bool complete,

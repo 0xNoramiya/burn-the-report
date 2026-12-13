@@ -1,0 +1,15 @@
+EXAMPLE GENERAL HOSPITAL, DEPARTMENT OF IMAGING
+FICTIONAL REPORT FOR THE SYNTHETIC PHANTOM. NOT FOR CLINICAL USE.
+
+EXAMINATION: CT head without contrast.
+
+FINDINGS:
+Right convexity subdural hematoma without significant mass effect (series 2, image 20).
+Small left frontal scalp hematoma without underlying fracture.
+Mild prominence of the sulci without hydrocephalus.
+Right mastoid effusion, but no middle ear opacification.
+There is a small right frontal contusion and no intraventricular extension (series 2, image 14).
+
+IMPRESSION:
+1. Right subdural hematoma without significant mass effect.
+2. Small right frontal contusion.

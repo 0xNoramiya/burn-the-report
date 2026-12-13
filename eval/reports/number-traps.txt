@@ -1,0 +1,20 @@
+EXAMPLE GENERAL HOSPITAL, DEPARTMENT OF IMAGING
+FICTIONAL REPORT FOR THE SYNTHETIC PHANTOM. NOT FOR CLINICAL USE.
+
+Patient: Demo Person   MRN: 0000000   DOB: 01/01/1900
+
+EXAMINATION: CT head without contrast.
+
+TECHNIQUE: Axial images at 5 mm (series 2) and 2.5 mm (series 3).
+
+FINDINGS:
+A right convexity subdural hematoma measures 12 mm in maximal thickness (series 2, image 20), previously 9 mm.
+It causes 3 mm of leftward midline shift (series 2, image 16).
+A 1.5 cm hyperdense focus in the right frontal lobe is consistent with a contusion (series 2, image 14).
+There are two small foci of pneumocephalus anteriorly (series 3, images 10-12).
+The fourth ventricle measures 1.1 cm in transverse dimension, which is normal.
+CTDIvol was 45.2 mGy.
+
+IMPRESSION:
+1. Enlarging right convexity subdural hematoma, 12 mm, previously 9 mm, with 3 mm midline shift.
+2. 1.5 cm right frontal contusion.

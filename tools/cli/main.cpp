@@ -13,7 +13,13 @@
 //   btr-cli followup FIRST QUESTION [--audience A] --record DIR
 //                                          one live follow-up, asked of the workspace FIRST built,
 //                                          exactly as the app asks it
+//   btr-cli correct FIRST [REPORT] --record DIR
+//                                          the one correction the app sends when FIRST has errors in
+//                                          the model's own output (fails when there are none)
 //
+// check --json adds, for evaluation: every card's fields, the merged program, the correction the
+// app would send, and the times of the first chunk, the first complete card and the last chunk,
+// found by replaying the recording through the same incremental check the app runs.
 // Without REPORT and --study, the bundled demo (the phantom and its fictional report) is used.
 // The endpoint comes from OPENUI_BASE_URL, OPENUI_MODEL and OPENUI_API_KEY (or OPENUI_API_KEY_FILE,
 // a file holding the key).
@@ -25,6 +31,7 @@
 #include <QJsonDocument>
 #include <QQmlEngine>
 #include <QTextStream>
+#include <algorithm>
 #include <cstdio>
 
 #include "lang/languagepack.h"
@@ -99,7 +106,9 @@ int main(int argc, char** argv) {
     }
 
     // The report and the study.
-    const int reportArg = command == QLatin1String("check") ? 2 : command == QLatin1String("followup") ? 3 : 1;
+    const int reportArg = command == QLatin1String("check") || command == QLatin1String("correct") ? 2
+                         : command == QLatin1String("followup")                                     ? 3
+                                                                                                    : 1;
     QString reportText, studyDir;
     if (args.size() > reportArg) {
         QFile f(args.at(reportArg));
@@ -167,7 +176,19 @@ int main(int argc, char** argv) {
                                                      btr::llm::followUpMessage(args.at(2), p.value(audienceOpt), QStringLiteral("en"))}});
     }
 
-    if (command == QLatin1String("stream") || command == QLatin1String("followup")) {
+    if (command == QLatin1String("correct")) {
+        if (args.size() < 2) return fail(QStringLiteral("correct needs FIRST"));
+        btr::llm::Recording first;
+        QString why;
+        if (!btr::llm::Recording::load(args.at(1), &first, &why)) return fail(args.at(1) + QStringLiteral(": ") + why);
+        const btr::Session::Checked c = session.check(*library, session.baseProgram(), first.text(), true);
+        if (c.correction.isEmpty()) return fail(QStringLiteral("nothing to correct in %1").arg(args.at(1)));
+        request = btr::llm::messages(btr::systemPrompt(*library), session.reportMessage(),
+                                     {btr::llm::Turn{QStringLiteral("assistant"), c.program},
+                                      btr::llm::Turn{QStringLiteral("user"), c.correction}});
+    }
+
+    if (command == QLatin1String("stream") || command == QLatin1String("followup") || command == QLatin1String("correct")) {
         if (endpoint.apiKey.isEmpty() && !endpoint.isLocal()) return fail(QStringLiteral("set OPENUI_API_KEY"));
         btr::llm::Client client;
         client.setEndpoint(endpoint);
@@ -204,14 +225,43 @@ int main(int argc, char** argv) {
             for (const btr::cards::Assessed& a : c.assessment.cards) {
                 QJsonArray problems;
                 for (const btr::guard::Problem& pr : a.verdict.problems) problems.append(pr.code);
-                cards.append(QJsonObject{{"statement", a.statementId}, {"component", a.component},
-                                         {"sentence", a.card.sentenceId}, {"passed", a.verdict.passed},
-                                         {"problems", problems}});
+                QJsonObject card{{"statement", a.statementId},
+                                 {"component", a.component},
+                                 {"kind", btr::guard::kindName(a.card.kind)},
+                                 {"sentence", a.card.sentenceId},
+                                 {"citedIn", a.card.citedIn},
+                                 {"quote", a.card.quote},
+                                 {"title", a.card.title},
+                                 {"otherText", QJsonArray::fromStringList(a.card.otherText)},
+                                 {"location", a.location},
+                                 {"passed", a.verdict.passed},
+                                 {"problems", problems}};
+                if (a.card.series) card.insert(QStringLiteral("series"), *a.card.series);
+                if (a.card.image) card.insert(QStringLiteral("image"), *a.card.image);
+                cards.append(card);
+            }
+            // When the first complete card would have appeared in the app: replay the chunks through
+            // the incremental check, as the app does while streaming.
+            qint64 firstCard = -1;
+            QString prefix;
+            for (const btr::llm::Chunk& chunk : rec.chunks) {
+                prefix += chunk.text;
+                const btr::Session::Checked partial = session.check(*library, previous, prefix, false, patient, &pack);
+                const bool any = std::any_of(partial.assessment.cards.cbegin(), partial.assessment.cards.cend(),
+                                             [](const btr::cards::Assessed& a) { return !a.partial; });
+                if (any) {
+                    firstCard = chunk.t;
+                    break;
+                }
             }
             const QJsonObject o{{"verified", s.verified}, {"failed", s.failed}, {"unmapped", s.unmapped},
                                 {"unmappedSentences", QJsonArray::fromStringList(s.unmappedSentences)},
                                 {"parseErrors", QJsonArray::fromStringList(c.parseErrors)}, {"cards", cards},
-                                {"hasRoot", c.hasRoot}};
+                                {"hasRoot", c.hasRoot}, {"program", c.program}, {"correction", c.correction},
+                                {"reply", rec.text()}, {"model", rec.meta.value("model")},
+                                {"firstChunkMs", rec.chunks.first().t}, {"firstCardMs", firstCard},
+                                {"doneMs", rec.chunks.last().t},
+                                {"coverable", int(session.report().covered().size())}};
             out(QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Indented)));
         } else {
             for (const btr::cards::Assessed& a : c.assessment.cards) {

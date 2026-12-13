@@ -1,0 +1,32 @@
+EXAMPLE GENERAL HOSPITAL, DEPARTMENT OF IMAGING
+FICTIONAL REPORT FOR A SYNTHETIC PHANTOM. THERE IS NO PATIENT. NOT FOR CLINICAL USE.
+
+Patient: Demo Person   MRN: 0000000   DOB: 01/01/1900
+Accession No: EX-2026-000123
+Referring physician: Dr. Jane Roe
+Exam date: 13/12/2026
+
+EXAMINATION: CT head without contrast.
+
+CLINICAL HISTORY: Fall from standing height. Headache.
+
+TECHNIQUE: Axial images of the head were obtained without intravenous contrast. Series 2 is reconstructed at 5 mm in a soft tissue kernel and series 3 at 2.5 mm in a bone kernel.
+
+COMPARISON: None.
+
+FINDINGS:
+There is an acute right convexity subdural hematoma measuring up to 8 mm in thickness (series 2, image 20).
+It extends from the right frontal convexity to the right parietal convexity (series 2, images 17-24).
+There is no midline shift.
+The ventricles are normal in size and configuration.
+Gray-white matter differentiation is preserved.
+No intraparenchymal hemorrhage is seen.
+There is a small left frontal scalp hematoma.
+No calvarial fracture is seen on bone windows (series 3, images 30-50).
+
+IMPRESSION:
+1. Acute right convexity subdural hematoma, up to 8 mm, without midline shift.
+2. Small left frontal scalp hematoma without underlying fracture.
+3. Follow-up head CT in 24 hours, or sooner if symptoms change, is recommended.
+
+Dictated by: Dr. Alan Example

@@ -1,0 +1,18 @@
+EXAMPLE GENERAL HOSPITAL, DEPARTMENT OF IMAGING
+FICTIONAL REPORT FOR THE SYNTHETIC PHANTOM. NOT FOR CLINICAL USE.
+
+Patient: Demo Person   MRN: 0000000   DOB: 01/01/1900
+
+EXAMINATION: CT head without contrast.
+
+FINDINGS:
+There is a thin left frontal subdural hematoma measuring 4 mm (series 2, image 18).
+The right frontal lobe is normal.
+A right parietal scalp hematoma is present (series 2, image 22), with no underlying fracture on the left or right.
+There is mild bilateral maxillary sinus mucosal thickening.
+The left lateral ventricle is slightly smaller than the right, a normal variant.
+Opacification of the left mastoid air cells is noted (series 3, image 31).
+
+IMPRESSION:
+1. Thin left frontal subdural hematoma, 4 mm.
+2. Right parietal scalp hematoma.

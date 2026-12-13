@@ -10,6 +10,7 @@
 #include "lang/languagepack.h"
 #include "library.h"
 #include "openui/edit.hpp"
+#include "openui/errors.hpp"
 #include "openui/parser.hpp"
 #include "openui/qt/library.h"
 #include "study/phantom.h"
@@ -60,6 +61,21 @@ Session::Checked Session::check(const OpenUILibrary& library, const QString& pre
             out.parseErrors << QStringLiteral("%1 %2: %3")
                                    .arg(QString::fromStdString(e.statementId.value_or(e.component)),
                                         QString::fromStdString(e.code), QString::fromStdString(e.message));
+    if (complete) {
+        // As openui-qt's runtime reports it: an unparseable reply, then the enriched validation errors.
+        std::vector<openui::OpenUIError> errors;
+        if (!reply.trimmed().isEmpty() && r->meta.statementCount == 0) {
+            openui::OpenUIError e;
+            e.source = "parser";
+            e.code = "parse-failed";
+            e.message = "Response could not be parsed as valid openui-lang";
+            e.hint = "The entire response must be valid openui-lang code starting with root = " + runtime->root + "(...)";
+            errors.push_back(std::move(e));
+        }
+        const auto enriched = openui::enrichErrors(r->meta.errors, runtime->schema, runtime->componentNames);
+        errors.insert(errors.end(), enriched.begin(), enriched.end());
+        out.correction = QString::fromStdString(openui::formatCorrectionMessage(errors));
+    }
     if (r->root) {
         out.hasRoot = true;
         out.assessment = cards::assess(*r->root, *guard_, patient, textPack, complete);

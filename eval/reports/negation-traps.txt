@@ -1,0 +1,24 @@
+EXAMPLE GENERAL HOSPITAL, DEPARTMENT OF IMAGING
+FICTIONAL REPORT FOR THE SYNTHETIC PHANTOM. NOT FOR CLINICAL USE.
+
+Patient: Demo Person   MRN: 0000000   DOB: 01/01/1900
+
+EXAMINATION: CT head without contrast.
+
+CLINICAL HISTORY: Fall. Rule out hemorrhage.
+
+FINDINGS:
+There is no acute intracranial hemorrhage.
+No extra-axial collection is seen on series 2.
+The ventricles are not enlarged.
+There is no evidence of mass effect or midline shift.
+The basal cisterns are patent, without effacement.
+No calvarial fracture is identified on the bone windows (series 3, images 20-40).
+A small amount of fluid is seen in the right mastoid air cells (series 3, image 30).
+There has been no change in the appearance of the mild periventricular hypodensity compared with no prior study.
+Acute infarct cannot be excluded on CT.
+The orbits are unremarkable.
+
+IMPRESSION:
+1. No acute intracranial hemorrhage or fracture.
+2. Small right mastoid effusion.
