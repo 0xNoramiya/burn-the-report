@@ -6,11 +6,11 @@
 
 The CSV has one row per scan and one column per reader and label ("R1:SDH", "R2:CalvarialFracture",
 ...). A label counts when at least two of the three readers marked it. The script picks:
-  - a hemorrhage case: subdural or epidural hemorrhage, by majority;
-  - a fracture case: calvarial fracture, by majority;
+  - a hemorrhage case: subdural or epidural hemorrhage, by majority, without a fracture;
+  - a fracture case: calvarial fracture, by majority, without a bleed;
   - a normal case: no reader marked anything.
-Among candidates it prefers the most reader agreement, then the lowest case number, so the same
-CSV always gives the same shortlist. With --dicom-root (the folder the scans were unpacked into,
+Among candidates it prefers the most reader agreement, then the fewest marks for anything else,
+then the lowest case number, so the same CSV always gives the same shortlist. With --dicom-root (the folder the scans were unpacked into,
 one folder per case), each case's series list comes from `btr-cli series`.
 
 It writes no radiology report and reads no pixel data.
@@ -24,6 +24,14 @@ from pathlib import Path
 
 HEMORRHAGE = ("SDH", "EDH")
 FRACTURE = ("CalvarialFracture",)
+# Each demo case should show one thing: a hemorrhage case without a fracture, a fracture case without
+# a bleed. The labels that describe a case's own finding are not counted against it.
+BLEEDS = ("ICH", "IPH", "IVH", "SDH", "EDH", "SAH", "ChronicBleed")
+FRACTURES = ("Fracture", "CalvarialFracture", "OtherFracture")
+OWN = {
+    "hemorrhage": set(HEMORRHAGE) | {"ICH", "BleedLocation-Left", "BleedLocation-Right", "MassEffect", "MidlineShift"},
+    "fracture": set(FRACTURES),
+}
 
 
 def load(path):
@@ -54,14 +62,23 @@ def number(name):
 
 
 def pick(cases):
-    def best(pred, score):
-        c = [x for x in cases if pred(x)]
-        c.sort(key=lambda x: (-score(x), number(x["name"])))
-        return c[0] if c else None
-    maj = lambda x, labs: max(x["votes"].get(l, 0) for l in labs) >= 2
-    hem = best(lambda x: maj(x, HEMORRHAGE), lambda x: max(x["votes"].get(l, 0) for l in HEMORRHAGE))
-    fra = best(lambda x: maj(x, FRACTURE) and x is not hem, lambda x: x["votes"].get(FRACTURE[0], 0))
-    nor = best(lambda x: all(v == 0 for v in x["votes"].values()), lambda x: 0)
+    maj = lambda x, labs: max((x["votes"].get(l, 0) for l in labs), default=0) >= 2
+    other = lambda x, own: sum(v for l, v in x["votes"].items() if l not in own)
+
+    def best(target, own, excluded, taken=()):
+        # Most reader agreement on the target, then the fewest marks for anything else, then the lowest
+        # case number. A case where the readers also found the excluded finding is used only when no
+        # other case has the target.
+        found = [x for x in cases if maj(x, target) and x not in taken]
+        clean = [x for x in found if not maj(x, excluded)]
+        found = clean or found
+        found.sort(key=lambda x: (-max(x["votes"].get(l, 0) for l in target), other(x, own), number(x["name"])))
+        return found[0] if found else None
+
+    hem = best(HEMORRHAGE, OWN["hemorrhage"], FRACTURES)
+    fra = best(FRACTURE, OWN["fracture"], BLEEDS, taken=[hem])
+    normal = sorted((x for x in cases if all(v == 0 for v in x["votes"].values())), key=lambda x: number(x["name"]))
+    nor = normal[0] if normal else None
     return [("Hemorrhage (subdural or epidural)", hem), ("Calvarial fracture", fra), ("Normal", nor)]
 
 

@@ -1,4 +1,5 @@
 name,Category,R1:ICH,R1:SDH,R1:EDH,R1:CalvarialFracture,R1:MidlineShift,R2:ICH,R2:SDH,R2:EDH,R2:CalvarialFracture,R2:MidlineShift,R3:ICH,R3:SDH,R3:EDH,R3:CalvarialFracture,R3:MidlineShift
+SYNTH-1,B1,1,1,0,1,0,1,1,0,1,0,1,1,0,1,0
 SYNTH-7,B1,1,1,0,0,0,1,0,0,0,0,0,0,0,0,0
 SYNTH-3,B1,1,1,0,0,1,1,1,0,0,1,1,1,0,0,0
 SYNTH-4,B1,1,1,0,0,0,1,1,0,0,0,0,0,0,0,0

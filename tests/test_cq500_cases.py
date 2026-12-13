@@ -21,7 +21,8 @@ class Shortlist(unittest.TestCase):
         text = self.run_script()
         sections = text.split("## ")[1:]
         self.assertEqual(len(sections), 3)
-        # SDH by all three readers beats SDH by two; one reader is not a majority.
+        # SDH by all three readers beats SDH by two; one reader is not a majority. SYNTH-1 has a
+        # unanimous SDH too, and a lower number, but also a unanimous fracture: passed over for both.
         self.assertIn("Case: `SYNTH-3`", sections[0])
         # A unanimous fracture beats a two-reader one.
         self.assertIn("Case: `SYNTH-9`", sections[1])
