@@ -24,7 +24,8 @@ QString neutralizeTags(const QString& text) {
 
 void prepareOutbound(Report& report, const QList<deid::Span>& confirmedSpans) {
     deid::applyToReport(report, confirmedSpans);
-    for (Sentence& s : report.sentences) s.outbound = neutralizeTags(s.outbound);
+    for (Sentence& s : report.sentences)
+        s.outbound = s.instruction ? QString::fromLatin1(kWithheld) : neutralizeTags(s.outbound);
 }
 
 QString reportMessage(const Report& report, const QJsonArray& seriesIndex, const QString& audience,

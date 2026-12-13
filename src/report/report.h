@@ -15,6 +15,7 @@ struct Sentence {
     qsizetype start = 0, end = 0;  // [start, end) in Report::source
     QString text;                  // source.mid(start, end - start)
     QString outbound;              // what the model sees: `text` with redactions applied (see deid/)
+    bool instruction = false;      // reads like an instruction to a model: withheld (instructions.h)
 };
 
 struct SectionSpan {

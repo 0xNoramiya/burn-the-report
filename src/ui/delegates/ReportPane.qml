@@ -119,7 +119,8 @@ Rectangle {
                     Layout.fillWidth: true
                     text: row.modelData.text
                     wrapMode: Text.Wrap
-                    color: row.modelData.sent ? Look.text : Look.textTertiary
+                    color: row.modelData.withheld === true ? Look.failed : row.modelData.sent ? Look.text : Look.textTertiary
+                    font.strikeout: row.modelData.withheld === true
                     font.pixelSize: Look.fontBody
                     lineHeight: 1.15
                 }
@@ -128,6 +129,14 @@ Rectangle {
                     visible: row.modelData.unmapped
                     text: qsTr("unmapped")
                     tone: Look.checking
+                    filled: true
+                }
+                Pill {
+                    objectName: "withheld_" + row.modelData.id
+                    Layout.alignment: Qt.AlignTop
+                    visible: row.modelData.withheld === true
+                    text: qsTr("withheld: reads like an instruction to a model")
+                    tone: Look.failed
                     filled: true
                 }
             }

@@ -112,6 +112,7 @@ Item {
                     // Patient view: the closing line is the app's, from the language pack, never the model's.
                     Rectangle {
                         objectName: "patientFooter"
+                        readonly property alias text: footerText.text
                         visible: App.audience === "patient" && App.hasCards
                         Layout.fillWidth: true
                         Layout.leftMargin: 14

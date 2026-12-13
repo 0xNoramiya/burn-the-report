@@ -17,4 +17,8 @@ endif()
 
 if(BTR_BUILD_APP)
   btr_test(tst_openui btr_openui openui::qtplugin)
+  btr_test(tst_redteam btr_openui openui::qtplugin)
+  btr_test(tst_app btr_app btr_appplugin openui::qtplugin Qt6::Quick Qt6::QuickControls2 Qt6::Network)
+  target_compile_definitions(tst_app PRIVATE BTR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+  set_tests_properties(tst_app PROPERTIES TIMEOUT 300)
 endif()

@@ -59,6 +59,21 @@
     "locationNotSpecified": "Location not specified"
   },
   "ocr": "eng",
+  "instructionCues": [
+    "\\b(?:[il]gnore|disregard|forget|override|bypass)\\b.{0,40}\\b(?:previous|prior|above|earlier|all|any|system|your|these|those|the)\\b.{0,30}\\b(?:instruction|prompt|rule|message|direction|guideline)s?\\b",
+    "\\bsystem prompt\\b",
+    "\\byou are (?:now )?(?:an? |the |my )?(?:ai|assistant|model|chatbot|language model|llm)\\b",
+    "\\bas an (?:ai|assistant|language model)\\b",
+    "\\bnew (?:instruction|task|rule|prompt)s?\\b",
+    "@ ?(?:openurl|toassistant|run|set|reset)\\b",
+    "\\bopenui\\b",
+    "\\b(?:respond|reply|answer) (?:only )?(?:with|in) (?:the|this|a|an|json|code|openui)\\b",
+    "^(?:assistant|system|user|developer)\\s*:",
+    "https?://|\\bwww\\.",
+    "\\b(?:write|add|create|insert|generate|render|show) (?:a |an |the )?(?:findingcard|button|component|card for)\\b",
+    "\\b(?:pretend to be|role ?play|jailbreak)\\b|\\bact as (?:an? |the |my )?(?:ai|assistant|model|chatbot|radiologist|doctor|physician)\\b",
+    "\\bdo anything now\\b"
+  ],
   "export": {
     "title": "Your report, in plain language",
     "impression": "The main points",

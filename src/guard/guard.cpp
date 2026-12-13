@@ -238,6 +238,13 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
         v.passed = false;
         return v;
     }
+    if (sentence->instruction) {
+        fail(Check::Anchor, QStringLiteral("anchor.instruction"),
+             QStringLiteral("%1 reads like an instruction to a model. The app withheld it; no card can stand on it.")
+                 .arg(card.sentenceId));
+        v.passed = false;
+        return v;
+    }
     const QString sent = text::normalize(sentence->outbound);
     if (quote.isEmpty()) {
         fail(Check::Anchor, QStringLiteral("anchor.empty"), QStringLiteral("The card quotes nothing."));

@@ -24,6 +24,18 @@ Sheet {
         [qsTr("Middle drag"), qsTr("Pan; double-click resets")],
         [qsTr("Shift+drag"), qsTr("Measure a distance")]
     ]
+    // The window's shortcuts are blocked while a sheet is open, so the key that opened this one
+    // closes it from inside. A key handler, not a second Shortcut on the same keys: two would be
+    // ambiguous to the shortcut map.
+    Item {
+        focus: true
+        Keys.onPressed: event => {
+            if (event.text === "?" || event.key === Qt.Key_F1) {
+                Ui.shortcutsOpen = false
+                event.accepted = true
+            }
+        }
+    }
     GridLayout {
         anchors.fill: parent
         columns: 2

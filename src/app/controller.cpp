@@ -426,6 +426,7 @@ QVariantList AppController::sentences() const {
                            {QStringLiteral("sent"), llm::isSent(r, i)},
                            {QStringLiteral("covered"), isCovered(s.section)},
                            {QStringLiteral("unmapped"), unmappedIds.contains(s.id)},
+                           {QStringLiteral("withheld"), s.instruction},
                            {QStringLiteral("cards"), cardsBySentence.value(s.id)}};
     }
     return out;

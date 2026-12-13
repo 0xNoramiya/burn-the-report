@@ -12,8 +12,13 @@ Item {
     property real windowWidth: 0
     property real windowLevel: 0
     property bool showFrame: false
-    parent: pane
-    anchors.fill: parent
+    // A sibling laid over its pane, not a child of it: the Repeater that makes it keeps the order
+    // of its own items.
+    x: pane ? pane.x : 0
+    y: pane ? pane.y : 0
+    width: pane ? pane.width : 0
+    height: pane ? pane.height : 0
+    z: 1
     visible: pane !== null && pane.seriesNumber > 0
 
     component Label: Text {

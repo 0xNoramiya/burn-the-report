@@ -38,6 +38,9 @@ struct LanguagePack {
     QString locationNotSpecified;
     QJsonObject exportLabels;  // headings of a patient export in this language (see en.json "export")
     QString ocrLanguage;       // Tesseract's code for this language
+    /// Patterns that mark a sentence as an instruction to a model, matched against
+    /// foldForInstructions() text (report/instructions.h).
+    QList<QRegularExpression> instructionCues;
 
     [[nodiscard]] bool isValid() const { return !lang.isEmpty(); }
 

@@ -105,6 +105,11 @@ LanguagePack LanguagePack::fromJson(const QByteArray& json, QString* error) {
         o.value("ui").toObject().value("locationNotSpecified").toString(QStringLiteral("Location not specified"));
     p.exportLabels = o.value("export").toObject();
     p.ocrLanguage = o.value("ocr").toString();
+    for (const QJsonValue& v : o.value("instructionCues").toArray()) {
+        QRegularExpression cue(v.toString(), QRegularExpression::UseUnicodePropertiesOption);
+        if (!cue.isValid()) return fail(QStringLiteral("instructionCues: %1: %2").arg(v.toString(), cue.errorString()));
+        p.instructionCues << cue;
+    }
     return p;
 }
 

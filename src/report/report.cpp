@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "report.h"
 
+#include "instructions.h"
+
 #include <QRegularExpression>
 
 #include "../common/text.h"
@@ -178,6 +180,7 @@ Report Report::parse(const QString& input, const LanguagePack& pack) {
             r.sentences.append(s);
         }
     }
+    markInstructions(r, pack);
     return r;
 }
 
@@ -189,8 +192,9 @@ const Sentence* Report::sentence(const QString& id) const {
 
 QList<const Sentence*> Report::covered() const {
     QList<const Sentence*> out;
+    // A withheld sentence (one that reads like an instruction to a model) is never asked for.
     for (const Sentence& s : sentences)
-        if (isCovered(s.section)) out.append(&s);
+        if (isCovered(s.section) && !s.instruction) out.append(&s);
     return out;
 }
 

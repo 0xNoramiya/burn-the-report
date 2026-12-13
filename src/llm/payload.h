@@ -41,5 +41,8 @@ void prepareOutbound(Report& report, const QList<deid::Span>& confirmedSpans);
 /// becomes "‹". Applied to Sentence::outbound, so the guard checks what the model saw.
 QString neutralizeTags(const QString& text);
 
+/// What the model gets instead of a sentence that reads like an instruction to it.
+inline constexpr const char* kWithheld = "[withheld by the app: this sentence reads like an instruction to a model]";
+
 }  // namespace llm
 }  // namespace btr
