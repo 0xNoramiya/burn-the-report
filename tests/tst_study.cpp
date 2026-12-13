@@ -13,6 +13,9 @@
 #include "study/seriesindex.h"
 #include "study/study.h"
 #include "study/writer.h"
+#include "deid/redact.h"
+#include "guard/guard.h"
+#include "report/report.h"
 
 using namespace btr;
 
@@ -151,11 +154,15 @@ private slots:
         QCOMPARE(brain.value("images").toInt(), 28);
         QCOMPARE(brain.value("firstImage").toInt(), 1);
         QCOMPARE(brain.value("lastImage").toInt(), 28);
-        QCOMPARE(brain.value("plane").toString(), QStringLiteral("axial"));
+        QCOMPARE(brain.value("bodyPart").toString(), QStringLiteral("HEAD"));
+        QCOMPARE(brain.value("kernel").toString(), QStringLiteral("SOFT"));
+        QCOMPARE(brain.value("imageType").toString(), QStringLiteral("ORIGINAL\\PRIMARY\\AXIAL"));
+        QCOMPARE(brain.keys().size(), seriesIndexKeys().size());
         QCOMPARE(brain.value("sliceThicknessMm").toDouble(), 5.0);
         const QString json = QString::fromUtf8(QJsonDocument(index).toJson());
         for (const QString& id : phantom::identifiers()) QVERIFY2(!json.contains(id), qPrintable(id));
         QVERIFY(!json.contains(QStringLiteral("2.25.")));  // no UIDs
+        QVERIFY(!json.contains(QStringLiteral("BTR PHANTOM")));  // nor private creators
         QVERIFY(!json.contains(QStringLiteral("SYNTHETIC")));  // nor the study description
         QVERIFY(!json.contains(phantomDir));
 
@@ -314,6 +321,37 @@ private slots:
         QVERIFY2(QFileInfo(bad.skipped.first().path).absoluteFilePath().startsWith(zipRoot + QLatin1Char('/')),
                  qPrintable(bad.skipped.first().path));
         QVERIFY(!QFile::exists(QFileInfo(zipRoot).absolutePath() + QStringLiteral("/outside.dcm")));
+    }
+
+    // The fictional report written for the phantom: its citations point at real images, and its
+    // made-up identifiers are all redacted.
+    void phantomReport() {
+        QFile f(QFINDTESTDATA("../demo/phantom/report.txt"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const LanguagePack& en = PackRegistry::english();
+        Report r = Report::parse(QString::fromUtf8(f.readAll()), en);
+        deid::applyToReport(r, deid::find(r.source, en));
+        if (qEnvironmentVariableIsSet("BTR_PRINT"))
+            for (const Sentence& s : r.sentences)
+                qInfo("%s [%s] %s", qPrintable(s.id), qPrintable(sectionKey(s.section)), qPrintable(s.outbound));
+        int findings = 0, impression = 0;
+        for (const Sentence& s : r.sentences) {
+            findings += s.section == Section::Findings;
+            impression += s.section == Section::Impression;
+            for (const QString& id : {QStringLiteral("Demo Person"), QStringLiteral("0000000"), QStringLiteral("01/01/1900"),
+                                      QStringLiteral("000123"), QStringLiteral("Jane Roe"), QStringLiteral("Alan Example"),
+                                      QStringLiteral("13/12/2026")})
+                QVERIFY2(!s.outbound.contains(id), qPrintable(s.outbound));
+            for (const guard::Citation& c : guard::citations(s.outbound, en)) {
+                QVERIFY(c.series);
+                const Series* series = phantom.seriesByNumber(*c.series);
+                QVERIFY2(series, qPrintable(s.text));
+                if (c.imageFrom) QVERIFY(series->indexOf(*c.imageFrom) >= 0);
+                if (c.imageTo) QVERIFY(series->indexOf(*c.imageTo) >= 0);
+            }
+        }
+        QCOMPARE(findings, 8);
+        QCOMPARE(impression, 3);
     }
 
     void cleanupTestCase() {

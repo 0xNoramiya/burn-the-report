@@ -23,6 +23,7 @@ void put(gdcm::DataSet& ds, quint16 group, quint16 element, const QString& value
     QByteArray v = value.toLatin1();
     if (v.size() % 2) v.append(vr == gdcm::VR::UI ? '\0' : ' ');
     gdcm::DataElement de(gdcm::Tag(group, element));
+    if (vr == gdcm::VR::INVALID && (group & 1)) vr = gdcm::VR::LO;  // private tags have no dictionary entry
     if (vr != gdcm::VR::INVALID) de.SetVR(vr);
     de.SetByteValue(v.constData(), gdcm::VL(quint32(v.size())));
     ds.Replace(de);

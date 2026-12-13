@@ -84,9 +84,11 @@ float valueAt(const QVector3D& p) {
 }
 
 QStringList identifiers() {
-    return {QStringLiteral("PHANTOM^DEMO"), QStringLiteral("DEMO-0000"), QStringLiteral("19000101"),
-            QStringLiteral("EX-2026-000123"), QStringLiteral("ROE^JANE"), QStringLiteral("Example General Hospital"),
-            QStringLiteral("CT-DEMO-01")};
+    return {QStringLiteral("PHANTOM^DEMO"),     QStringLiteral("DEMO-0000"),         QStringLiteral("19000101"),
+            QStringLiteral("EX-2026-000123"),   QStringLiteral("ROE^JANE"),          QStringLiteral("Example General Hospital"),
+            QStringLiteral("CT-DEMO-01"),       QStringLiteral("OPERATOR^EXAMPLE"),  QStringLiteral("EXAMPLE-STATION-7"),
+            QStringLiteral("1 Example Street"), QStringLiteral("PRIVATE-VALUE-4242"), QStringLiteral("20261213"),
+            QStringLiteral("090000")};
 }
 
 bool write(const QString& dirPath, QString* error) {
@@ -135,8 +137,10 @@ bool write(const QString& dirPath, QString* error) {
             // Made-up identifiers, so the privacy tests have something to catch.
             w.tags = {{0x00100010, ids.at(0)}, {0x00100020, ids.at(1)}, {0x00100030, ids.at(2)},
                       {0x00080050, ids.at(3)}, {0x00080090, ids.at(4)}, {0x00080080, ids.at(5)},
-                      {0x00200010, ids.at(6)}, {0x00100040, QStringLiteral("O")},
-                      {0x00080020, QStringLiteral("20261213")}, {0x00080030, QStringLiteral("090000")},
+                      {0x00200010, ids.at(6)}, {0x00081070, ids.at(7)}, {0x00081010, ids.at(8)},
+                      {0x00080081, ids.at(9)}, {0x00090010, QStringLiteral("BTR PHANTOM")}, {0x00091001, ids.at(10)},
+                      {0x00100040, QStringLiteral("O")}, {0x00080020, ids.at(11)}, {0x00080030, ids.at(12)},
+                      {0x00080021, ids.at(11)}, {0x00080031, ids.at(12)},
                       {0x00081030, QStringLiteral("CT HEAD WITHOUT CONTRAST (SYNTHETIC PHANTOM)")},
                       {0x0008103e, QString::fromLatin1(s.description)}, {0x00181210, QString::fromLatin1(s.kernel)},
                       {0x00180015, QStringLiteral("HEAD")}, {0x00080008, QStringLiteral("ORIGINAL\\PRIMARY\\AXIAL")},

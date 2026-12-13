@@ -118,6 +118,12 @@ private slots:
         QVERIFY(out.contains(QStringLiteral("has no fracture.")));
     }
 
+    void namesStopAtTheLineEnd() {
+        const QString text = QStringLiteral("Referring physician: Dr. Jane Roe\nExam date: 13/12/2026");
+        const QString out = deid::apply(text, deid::find(text, en));
+        QCOMPARE(out, QStringLiteral("Referring physician: [PHYSICIAN]\nExam date: [DATE]"));
+    }
+
     void severalOnOneLine() {
         const QString text =
             QStringLiteral("Patient: Demo Person   MRN: 0000000   DOB: 01/01/1900\nFINDINGS: No acute hemorrhage.");

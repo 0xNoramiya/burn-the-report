@@ -18,6 +18,7 @@ QString sectionKey(Section s) {
         case Section::Comparison: return QStringLiteral("comparison");
         case Section::Findings: return QStringLiteral("findings");
         case Section::Impression: return QStringLiteral("impression");
+        case Section::Signoff: return QStringLiteral("signoff");
     }
     return {};
 }
@@ -55,7 +56,8 @@ LanguagePack LanguagePack::fromJson(const QByteArray& json, QString* error) {
                                                     {Section::Technique, "technique"},
                                                     {Section::Comparison, "comparison"},
                                                     {Section::Findings, "findings"},
-                                                    {Section::Impression, "impression"}};
+                                                    {Section::Impression, "impression"},
+                                                    {Section::Signoff, "signoff"}};
     for (const auto& [s, k] : keys) p.sectionHeaders.insert(s, list(sections.value(QLatin1String(k))));
     if (p.sectionHeaders.value(Section::Findings).isEmpty() || p.sectionHeaders.value(Section::Impression).isEmpty())
         return fail(QStringLiteral("a pack needs headers for findings and impression"));

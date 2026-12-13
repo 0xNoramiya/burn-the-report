@@ -120,6 +120,14 @@ private slots:
         QVERIFY(!Report::parse(src, en).sentence(QStringLiteral("S9")));
     }
 
+    void signoffIsNotCovered() {
+        const Report r = Report::parse(QStringLiteral("FINDINGS: No acute hemorrhage.\nIMPRESSION: Normal study.\n"
+                                                      "Dictated by: Dr. Alan Example\nElectronically signed by Dr. Roe."),
+                                       PackRegistry::english());
+        QCOMPARE(r.covered().size(), 2);
+        QCOMPARE(r.sentences.last().section, Section::Signoff);
+    }
+
     void empty() {
         QCOMPARE(Report::parse(QString(), en).sentences.size(), 0);
         QCOMPARE(Report::parse(QStringLiteral("   \n\n  "), en).sentences.size(), 0);

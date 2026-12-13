@@ -11,11 +11,13 @@
 namespace btr {
 
 const QStringList& seriesIndexKeys() {
-    static const QStringList keys{QStringLiteral("series"),      QStringLiteral("description"),
-                                  QStringLiteral("modality"),    QStringLiteral("plane"),
-                                  QStringLiteral("images"),      QStringLiteral("firstImage"),
-                                  QStringLiteral("lastImage"),   QStringLiteral("sliceThicknessMm"),
-                                  QStringLiteral("kernel")};
+    // SeriesNumber, SeriesDescription, Modality, BodyPartExamined, the number of instances, the
+    // instance number range, SliceThickness, ConvolutionKernel, ImageType. Nothing else.
+    static const QStringList keys{QStringLiteral("series"),     QStringLiteral("description"),
+                                  QStringLiteral("modality"),   QStringLiteral("bodyPart"),
+                                  QStringLiteral("images"),     QStringLiteral("firstImage"),
+                                  QStringLiteral("lastImage"),  QStringLiteral("sliceThicknessMm"),
+                                  QStringLiteral("kernel"),     QStringLiteral("imageType")};
     return keys;
 }
 
@@ -48,7 +50,7 @@ QJsonArray seriesIndex(const Study& study, const LanguagePack& pack) {
         e.insert(QStringLiteral("series"), s.number);
         if (!s.description.isEmpty()) e.insert(QStringLiteral("description"), clean(s.description, pack));
         if (!s.modality.isEmpty()) e.insert(QStringLiteral("modality"), clean(s.modality, pack).left(8));
-        if (const QString p = planeOf(s); !p.isEmpty()) e.insert(QStringLiteral("plane"), p);
+        if (!s.bodyPart.isEmpty()) e.insert(QStringLiteral("bodyPart"), clean(s.bodyPart, pack));
         e.insert(QStringLiteral("images"), int(s.images.size()));
         // Lowest and highest number: images sorted by position need not be in number order.
         int lo = s.images.first().number, hi = lo;
@@ -60,6 +62,7 @@ QJsonArray seriesIndex(const Study& study, const LanguagePack& pack) {
         e.insert(QStringLiteral("lastImage"), hi);
         if (s.sliceThickness > 0) e.insert(QStringLiteral("sliceThicknessMm"), std::round(s.sliceThickness * 100) / 100);
         if (!s.kernel.isEmpty()) e.insert(QStringLiteral("kernel"), clean(s.kernel, pack));
+        if (!s.imageType.isEmpty()) e.insert(QStringLiteral("imageType"), clean(s.imageType, pack));
         for (auto it = e.begin(); it != e.end(); ++it) Q_ASSERT(seriesIndexKeys().contains(it.key()));
         out.append(e);
     }

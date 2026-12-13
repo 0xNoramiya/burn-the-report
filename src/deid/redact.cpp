@@ -121,7 +121,7 @@ QList<Span> find(const QString& text, const LanguagePack& pack) {
         QStringList bare;
         for (QString h : honor) bare.append(h.remove(QLatin1Char('.')));
         const QRegularExpression re(
-            QStringLiteral("(?<![\\w])(?i:%1)\\.?\\s+(\\p{Lu}[\\p{L}'’-]+(?:\\s+(?:\\p{Lu}\\.(?=\\s+\\p{Lu})|\\p{Lu}[\\p{L}'’-]+)){0,2})")
+            QStringLiteral("(?<![\\w])(?i:%1)\\.?[ \\t]+(\\p{Lu}[\\p{L}'’-]+(?:[ \\t]+(?:\\p{Lu}\\.(?=[ \\t]+\\p{Lu})|\\p{Lu}[\\p{L}'’-]+)){0,2})")
                 .arg(alternation(bare)),
             UP);
         addAll(text, re, 1, QStringLiteral("name"), 2, false, &found);

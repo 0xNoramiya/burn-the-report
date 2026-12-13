@@ -11,7 +11,8 @@
 
 namespace btr {
 
-enum class Section { Preamble, History, Technique, Comparison, Findings, Impression };
+/// Signoff: "Dictated by:", "Electronically signed by" lines that close the report.
+enum class Section { Preamble, History, Technique, Comparison, Findings, Impression, Signoff };
 QString sectionKey(Section s);
 
 enum class Side { Right, Left, Bilateral };

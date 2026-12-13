@@ -7,7 +7,8 @@
     "technique": ["technique", "procedure", "protocol", "examination", "exam"],
     "comparison": ["comparison", "comparisons", "prior studies", "priors"],
     "findings": ["findings", "finding", "report", "observations"],
-    "impression": ["impression", "impressions", "conclusion", "conclusions", "opinion", "summary", "diagnosis"]
+    "impression": ["impression", "impressions", "conclusion", "conclusions", "opinion", "summary", "diagnosis"],
+    "signoff": ["dictated by", "signed by", "electronically signed by", "electronically signed", "reported by", "read by", "transcribed by", "verified by", "approved by", "finalized by", "reporting radiologist", "attending radiologist", "radiologist"]
   },
   "sentence": {
     "abbreviations": ["dr.", "drs.", "no.", "nos.", "approx.", "vs.", "v.", "e.g.", "i.e.", "cm.", "mm.", "mr.", "mrs.", "ms.", "st.", "fig.", "figs.", "etc.", "al.", "ser.", "se.", "im.", "img.", "max.", "min.", "ca.", "cf.", "incl.", "prof.", "jr.", "sr.", "u.s.", "a.m.", "p.m.", "mt."],
