@@ -24,8 +24,11 @@ if(BTR_WITH_DICOM)
     imaging/decode.h imaging/decode.cpp
     imaging/presets.h imaging/presets.cpp)
   target_link_libraries(btr_dicom PUBLIC btr_core Qt6::Gui PRIVATE Qt6::CorePrivate btr_gdcm gdcmzlib)
-  # gdcm_zlib.h: the zlib GDCM bundles, for the deflated-data-set check in study/dicomcheck.cpp
-  target_include_directories(btr_dicom SYSTEM PRIVATE ${gdcm_SOURCE_DIR}/Utilities ${gdcm_BINARY_DIR}/Utilities)
+  # gdcm_zlib.h: the zlib GDCM bundles, for the deflated-data-set check in study/dicomcheck.cpp. Its
+  # zlib.h includes "zconf.h", which GDCM generates into its build folder: without that folder here
+  # a system zconf.h was used where there is one (Linux, macOS), and Windows has none.
+  target_include_directories(btr_dicom SYSTEM PRIVATE ${gdcm_BINARY_DIR}/Utilities/gdcmzlib
+                             ${gdcm_SOURCE_DIR}/Utilities ${gdcm_BINARY_DIR}/Utilities)
   btr_warnings(btr_dicom)
 endif()
 
