@@ -23,3 +23,29 @@ if(BTR_WITH_DICOM)
   target_link_libraries(btr_dicom PUBLIC btr_core Qt6::Gui PRIVATE Qt6::CorePrivate btr_gdcm)
   btr_warnings(btr_dicom)
 endif()
+
+if(BTR_BUILD_APP)
+  # btr_llm: the payload, the streaming client, recordings. No UI.
+  qt_add_library(btr_llm STATIC
+    llm/payload.h llm/payload.cpp
+    llm/client.h llm/client.cpp
+    llm/recording.h llm/recording.cpp)
+  target_link_libraries(btr_llm PUBLIC btr_core Qt6::Network)
+  btr_warnings(btr_llm)
+
+  # btr_openui: the domain library, the guard over parsed programs, the shared session.
+  qt_add_library(btr_openui STATIC
+    openui/presets.h openui/presets.cpp
+    openui/library.h openui/library.cpp
+    openui/cards.h openui/cards.cpp
+    openui/session.h openui/session.cpp)
+  target_link_libraries(btr_openui PUBLIC btr_llm btr_dicom openui::qt Qt6::Qml)
+  set(btr_demo_files report.txt)
+  if(EXISTS ${CMAKE_SOURCE_DIR}/demo/phantom/stream.jsonl)
+    list(APPEND btr_demo_files stream.jsonl)
+  endif()
+  list(TRANSFORM btr_demo_files PREPEND ${CMAKE_SOURCE_DIR}/demo/phantom/)
+  qt_add_resources(btr_openui "btr_demo" PREFIX "/btr/demo" BASE ${CMAKE_SOURCE_DIR}/demo/phantom
+    FILES ${btr_demo_files})
+  btr_warnings(btr_openui)
+endif()

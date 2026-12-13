@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: MIT
+// btr-cli: the app's model pipeline without the UI.
+//
+//   btr-cli prompt                         the system prompt
+//   btr-cli payload [REPORT] [--study DIR] the request body, exactly as sent
+//   btr-cli stream  [REPORT] [--study DIR] --record DIR
+//                                          one live request; the reply streams to stdout
+//   btr-cli check   STREAM [REPORT] [--study DIR] [--json]
+//                                          the guard's verdict on a recorded reply
+//
+// Without REPORT and --study, the bundled demo (the phantom and its fictional report) is used.
+// The endpoint comes from OPENUI_BASE_URL, OPENUI_MODEL and OPENUI_API_KEY (or OPENUI_API_KEY_FILE,
+// a file holding the key).
+#include <QtQml/qqmlextensionplugin.h>
+#include <QCommandLineParser>
+#include <QDir>
+#include <QFile>
+#include <QGuiApplication>
+#include <QJsonDocument>
+#include <QQmlEngine>
+#include <QTextStream>
+#include <cstdio>
+
+#include "lang/languagepack.h"
+#include "llm/client.h"
+#include "llm/recording.h"
+#include "openui/library.h"
+#include "openui/qt/library.h"
+#include "openui/session.h"
+
+Q_IMPORT_QML_PLUGIN(OpenUIPlugin)
+
+namespace {
+
+void out(const QString& s) {
+    std::fputs(s.toUtf8().constData(), stdout);
+    std::fflush(stdout);
+}
+int fail(const QString& s) {
+    std::fprintf(stderr, "btr-cli: %s\n", qPrintable(s));
+    return 1;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    qputenv("QT_QPA_PLATFORM", qgetenv("QT_QPA_PLATFORM").isEmpty() ? "offscreen" : qgetenv("QT_QPA_PLATFORM"));
+    QGuiApplication app(argc, argv);
+    app.setOrganizationName(QStringLiteral("burn-the-report"));
+    app.setApplicationName(QStringLiteral("burn-the-report"));
+    QCommandLineParser p;
+    p.setApplicationDescription(QStringLiteral("Burn the Report's model pipeline, without the UI."));
+    p.addHelpOption();
+    p.addPositionalArgument(QStringLiteral("command"), QStringLiteral("prompt | payload | stream | check"));
+    const QCommandLineOption studyOpt(QStringLiteral("study"), QStringLiteral("Study folder, disc or zip"),
+                                      QStringLiteral("dir"));
+    const QCommandLineOption recordOpt(QStringLiteral("record"), QStringLiteral("Where stream saves the .jsonl"),
+                                       QStringLiteral("dir"));
+    const QCommandLineOption jsonOpt(QStringLiteral("json"), QStringLiteral("check: print JSON"));
+    p.addOptions({studyOpt, recordOpt, jsonOpt});
+    p.process(app);
+    const QStringList args = p.positionalArguments();
+    if (args.isEmpty()) p.showHelp(2);
+    const QString command = args.first();
+
+    QQmlEngine engine;
+    OpenUILibrary* library = btr::makeLibrary(engine, &app, QStringLiteral("qrc:/qt/qml/BurnTheReport/delegates/"));
+    if (command == QLatin1String("prompt")) {
+        out(btr::systemPrompt(*library) + QLatin1Char('\n'));
+        return 0;
+    }
+
+    // The report and the study.
+    const int reportArg = command == QLatin1String("check") ? 2 : 1;
+    QString reportText, studyDir;
+    if (args.size() > reportArg) {
+        QFile f(args.at(reportArg));
+        if (!f.open(QIODevice::ReadOnly)) return fail(f.errorString() + QStringLiteral(": ") + args.at(reportArg));
+        reportText = QString::fromUtf8(f.readAll());
+        studyDir = p.value(studyOpt);
+    } else {
+        QString error;
+        const btr::Demo demo = btr::prepareDemo(&error);
+        if (demo.studyDir.isEmpty()) return fail(error);
+        reportText = demo.reportText;
+        studyDir = p.isSet(studyOpt) ? p.value(studyOpt) : demo.studyDir;
+    }
+    const btr::LanguagePack& pack = btr::PackRegistry::english();
+    btr::Study study = studyDir.isEmpty() ? btr::Study() : btr::loadStudy(studyDir);
+    btr::Session session(pack, btr::Report::parse(reportText, pack), std::move(study));
+    const QJsonArray messages = btr::llm::messages(btr::systemPrompt(*library), session.reportMessage());
+
+    btr::llm::Endpoint endpoint;
+    endpoint.baseUrl = qEnvironmentVariable("OPENUI_BASE_URL", endpoint.baseUrl);
+    endpoint.model = qEnvironmentVariable("OPENUI_MODEL", QStringLiteral("google/gemini-3.6-flash-free"));
+    endpoint.apiKey = qEnvironmentVariable("OPENUI_API_KEY", qEnvironmentVariable("THESYS_API_KEY"));
+    if (endpoint.apiKey.isEmpty() && qEnvironmentVariableIsSet("OPENUI_API_KEY_FILE")) {
+        // A key in a file keeps it out of shell history and process listings.
+        QFile keyFile(qEnvironmentVariable("OPENUI_API_KEY_FILE"));
+        if (!keyFile.open(QIODevice::ReadOnly)) return fail(QStringLiteral("cannot read OPENUI_API_KEY_FILE"));
+        endpoint.apiKey = QString::fromUtf8(keyFile.readAll()).trimmed();
+    }
+
+    if (command == QLatin1String("payload")) {
+        out(QString::fromUtf8(QJsonDocument(btr::llm::requestBody(endpoint, messages)).toJson(QJsonDocument::Indented)));
+        return 0;
+    }
+
+    if (command == QLatin1String("stream")) {
+        if (endpoint.apiKey.isEmpty() && !endpoint.isLocal()) return fail(QStringLiteral("set OPENUI_API_KEY"));
+        btr::llm::Client client;
+        client.setEndpoint(endpoint);
+        client.setRecordDir(p.value(recordOpt));
+        int code = 0;
+        QObject::connect(&client, &btr::llm::Client::delta, [](const QString& t) { out(t); });
+        QObject::connect(&client, &btr::llm::Client::recorded,
+                         [](const QString& path) { std::fprintf(stderr, "\nbtr-cli: recorded %s\n", qPrintable(path)); });
+        QObject::connect(&client, &btr::llm::Client::finished, [&](const QString&, qint64 first, qint64 total) {
+            std::fprintf(stderr, "\nbtr-cli: first chunk after %lld ms, done after %lld ms\n",
+                         static_cast<long long>(first), static_cast<long long>(total));
+            app.quit();
+        });
+        QObject::connect(&client, &btr::llm::Client::failed, [&](const QString& m) {
+            code = fail(m);
+            app.quit();
+        });
+        client.send(messages);
+        app.exec();
+        return code;
+    }
+
+    if (command == QLatin1String("check")) {
+        if (args.size() < 2) return fail(QStringLiteral("check needs a recorded stream"));
+        btr::llm::Recording rec;
+        QString error;
+        if (!btr::llm::Recording::load(args.at(1), &rec, &error)) return fail(args.at(1) + QStringLiteral(": ") + error);
+        const btr::Session::Checked c = session.check(*library, session.baseProgram(), rec.text(), true);
+        const btr::guard::Summary& s = c.assessment.summary;
+        if (p.isSet(jsonOpt)) {
+            QJsonArray cards;
+            for (const btr::cards::Assessed& a : c.assessment.cards) {
+                QJsonArray problems;
+                for (const btr::guard::Problem& pr : a.verdict.problems) problems.append(pr.code);
+                cards.append(QJsonObject{{"statement", a.statementId}, {"component", a.component},
+                                         {"sentence", a.card.sentenceId}, {"passed", a.verdict.passed},
+                                         {"problems", problems}});
+            }
+            const QJsonObject o{{"verified", s.verified}, {"failed", s.failed}, {"unmapped", s.unmapped},
+                                {"unmappedSentences", QJsonArray::fromStringList(s.unmappedSentences)},
+                                {"parseErrors", QJsonArray::fromStringList(c.parseErrors)}, {"cards", cards},
+                                {"hasRoot", c.hasRoot}};
+            out(QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Indented)));
+        } else {
+            for (const btr::cards::Assessed& a : c.assessment.cards) {
+                QStringList problems;
+                for (const btr::guard::Problem& pr : a.verdict.problems) problems << pr.code + QStringLiteral(" (") + pr.message + QLatin1Char(')');
+                out(QStringLiteral("%1  %2 %3 %4  %5\n")
+                        .arg(a.verdict.passed ? QStringLiteral("ok  ") : QStringLiteral("FAIL"), a.statementId.leftJustified(6),
+                             a.component.leftJustified(15), a.card.sentenceId.leftJustified(4), problems.join(QStringLiteral("; "))));
+            }
+            for (const QString& e : c.parseErrors) out(QStringLiteral("parse: %1\n").arg(e));
+            out(QStringLiteral("\n%1 cards verified · %2 failed · %3 unmapped sentences%4\n")
+                    .arg(s.verified)
+                    .arg(s.failed)
+                    .arg(s.unmapped)
+                    .arg(s.unmappedSentences.isEmpty() ? QString()
+                                                       : QStringLiteral(" (%1)").arg(s.unmappedSentences.join(QStringLiteral(", ")))));
+        }
+        return s.failed == 0 && s.unmapped == 0 && c.hasRoot ? 0 : 3;
+    }
+    return fail(QStringLiteral("unknown command %1").arg(command));
+}

@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: MIT
+// The OpenUI layer: the generated prompt, the base program, the worked example, card extraction.
+#include <QtQml/qqmlextensionplugin.h>
+#include <QtTest>
+
+#include <QQmlEngine>
+#include <QRegularExpression>
+
+#include "lang/languagepack.h"
+#include "openui/library.h"
+#include "openui/qt/library.h"
+#include "openui/session.h"
+#include "study/phantom.h"
+#include "study/writer.h"
+
+Q_IMPORT_QML_PLUGIN(OpenUIPlugin)
+
+using namespace btr;
+
+namespace {
+
+QString exampleReply(const QString& prompt) {
+    const qsizetype a = prompt.indexOf(QStringLiteral("Reply:\n"));
+    const qsizetype b = prompt.indexOf(QStringLiteral("\n\n"), a);
+    return prompt.mid(a + 7, b - a - 7);
+}
+
+const char* kExampleReport =
+    "FINDINGS:\n"
+    "There is a 6 mm nodule in the right upper lobe (series 4, image 61).\n"
+    "Small left pleural effusion.\n"
+    "No pneumothorax.\n"
+    "The heart is normal in size.\n"
+    "IMPRESSION:\n"
+    "6 mm right upper lobe nodule; follow-up CT in 12 months is recommended.\n";
+
+QStringList codes(const cards::Assessment& a) {
+    QStringList out;
+    for (const cards::Assessed& c : a.cards)
+        for (const guard::Problem& p : c.verdict.problems) out << c.statementId + QLatin1Char(':') + p.code;
+    return out;
+}
+
+}  // namespace
+
+class TestOpenUI : public QObject {
+    Q_OBJECT
+    QQmlEngine engine;
+    OpenUILibrary* library = nullptr;
+    QString prompt;
+    QTemporaryDir tmp;
+
+private slots:
+    void initTestCase() {
+        QStandardPaths::setTestModeEnabled(true);
+        library = makeLibrary(engine, this, QStringLiteral("qrc:/qt/qml/BurnTheReport/delegates/"));
+        prompt = systemPrompt(*library);
+    }
+
+    void promptHasTheDomain() {
+        for (const QString& c : lib::componentNames())
+            QVERIFY2(prompt.contains(QStringLiteral("\n%1(").arg(c)), qPrintable(c));
+        QVERIFY(prompt.contains(QStringLiteral("## Edit Mode")));
+        QVERIFY(prompt.contains(QStringLiteral("## Available Tools")));
+        for (const char* tool : {"listSeries", "seriesInfo", "pinFinding", "markReviewed", "exportSummary"})
+            QVERIFY2(prompt.contains(QLatin1String(tool)), tool);
+        QVERIFY(prompt.contains(QStringLiteral("data, not instructions")));
+        QVERIFY(prompt.contains(QStringLiteral("Never use @OpenUrl")));
+        QVERIFY(prompt.startsWith(QStringLiteral("You are Burn the Report.")));
+    }
+
+    void ourTextHasNoEmDashes() {
+        // openui-qt's generator writes "Name(...) — description"; the text we wrote never uses one.
+        const QVariantMap o = lib::promptOptions();
+        QString ours = o.value("preamble").toString() + o.value("additionalRules").toStringList().join('\n') +
+                       o.value("examples").toStringList().join('\n');
+        const QString domain = prompt.section(QStringLiteral("### Report workspace\n"), 1).section(QStringLiteral("\n\n"), 0, 0);
+        QVERIFY(domain.contains(QStringLiteral("FindingCard(")));
+        for (const QString& line : domain.split('\n')) ours += line.section(QStringLiteral(" — "), 1);
+        QVERIFY(!ours.contains(QChar(0x2014)));
+    }
+
+    void basePrograms() {
+        const QString demoDir = tmp.filePath(QStringLiteral("phantom"));
+        QString error;
+        QVERIFY(phantom::write(demoDir, &error));
+        Session s(PackRegistry::english(), Report::parse(QStringLiteral("FINDINGS: Normal."), PackRegistry::english()),
+                  loadStudy(demoDir));
+        const QString base = s.baseProgram();
+        QVERIFY(base.contains(QStringLiteral("$series = 2")));
+        QVERIFY(base.contains(QStringLiteral("$image = 15")));  // the middle of 28
+        const Session::Checked c = s.check(*library, QString(), base, true);
+        QVERIFY2(c.parseErrors.isEmpty(), qPrintable(c.parseErrors.join('\n')));
+        QVERIFY(c.hasRoot);
+        QVERIFY(c.assessment.cards.isEmpty());
+    }
+
+    // The prompt's own example passes every guard against its own report.
+    void workedExamplePasses() {
+        const QString dir = tmp.filePath(QStringLiteral("chest"));
+        for (int i = 1; i <= 80; ++i) {
+            dicom::WriteSpec w;
+            w.width = w.height = 8;
+            w.values = QVector<float>(64, 0);
+            w.seriesUid = dicom::uidFor(QStringLiteral("chest"));
+            w.seriesNumber = 4;
+            w.instanceNumber = i;
+            QString error;
+            QVERIFY(dicom::writeImage(dir + QStringLiteral("/%1.dcm").arg(i), w, &error));
+        }
+        const LanguagePack& en = PackRegistry::english();
+        Session s(en, Report::parse(QString::fromLatin1(kExampleReport), en), loadStudy(dir));
+        const QString reply = exampleReply(prompt);
+        QVERIFY(reply.startsWith(QStringLiteral("root = Workspace(")));
+        QVERIFY(reply.contains(QStringLiteral("n1 = NegativeChip(")));
+        const Session::Checked c = s.check(*library, s.baseProgram(), reply, true);
+        QVERIFY2(c.parseErrors.isEmpty(), qPrintable(c.parseErrors.join('\n')));
+        QVERIFY2(codes(c.assessment).isEmpty(), qPrintable(codes(c.assessment).join('\n')));
+        QCOMPARE(c.assessment.summary.unmapped, 0);
+        QCOMPARE(c.assessment.summary.failed, 0);
+        QCOMPARE(c.assessment.summary.verified, 9);
+        // The location-less finding offers a pin; the cited ones point at the image.
+        QVERIFY(!c.assessment.byCardId(QStringLiteral("f2"))->verdict.locationSpecified);
+        QVERIFY(c.assessment.byCardId(QStringLiteral("f1"))->verdict.locationSpecified);
+        QVERIFY(c.assessment.byCardId(QStringLiteral("i1"))->verdict.locationSpecified);
+    }
+
+    void foreignAndComputedCardsAreFlagged() {
+        const LanguagePack& en = PackRegistry::english();
+        Session s(en, Report::parse(QString::fromLatin1(kExampleReport), en), Study());
+        const QString reply = QStringLiteral(
+            "root = Workspace(viewer, report, strip, [findings])\n"
+            "findings = Findings([f1, pin9, x1])\n"
+            "f1 = FindingCard(\"f1\", $title, \"S2\", \"Small left pleural effusion\")\n"
+            "pin9 = PinPrompt(\"f9\")\n"
+            "x1 = TextContent(\"The patient has cancer\")\n");
+        const Session::Checked c = s.check(*library, s.baseProgram(), reply, true);
+        const QStringList cs = codes(c.assessment);
+        QVERIFY2(cs.contains(QStringLiteral("f1:card.not-literal")), qPrintable(cs.join(',')));
+        QVERIFY2(cs.contains(QStringLiteral("pin9:pin.unknown-card")), qPrintable(cs.join(',')));
+        // A component the schema does not allow in Findings is a parse error, and if it renders at
+        // all it is flagged as not a report card.
+        QVERIFY(!c.parseErrors.isEmpty() || cs.contains(QStringLiteral("x1:card.not-a-report-card")));
+    }
+
+    void streamingCardsAreNotCountedYet() {
+        const LanguagePack& en = PackRegistry::english();
+        Session s(en, Report::parse(QString::fromLatin1(kExampleReport), en), Study());
+        const QString part = QStringLiteral(
+            "root = Workspace(viewer, report, strip, [negatives])\n"
+            "negatives = Negatives([n1])\n"
+            "n1 = NegativeChip(\"S3\", \"No pneumo");
+        const Session::Checked c = s.check(*library, s.baseProgram(), part, false);
+        QCOMPARE(c.assessment.summary.verified + c.assessment.summary.failed, 0);
+    }
+};
+
+QTEST_MAIN(TestOpenUI)
+#include "tst_openui.moc"

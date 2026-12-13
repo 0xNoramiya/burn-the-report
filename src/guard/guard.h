@@ -34,6 +34,9 @@ struct Card {
     QString title;  // the headline the model wrote (FindingCard title, chip label, ...)
     QStringList otherText;  // every other model-written string shown with the card (location, text, ...)
     std::optional<int> series, image;
+    /// The sentence whose citation series/image come from, when it isn't sentenceId (an Impression
+    /// card pointing where its Findings sentence cites the same finding).
+    QString citedIn;
     bool patient = false;  // written for the patient audience: the patient-language rules apply
 };
 

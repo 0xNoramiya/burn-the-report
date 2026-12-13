@@ -14,3 +14,7 @@ btr_test(tst_redact btr_core)
 if(BTR_WITH_DICOM)
   btr_test(tst_study btr_dicom Qt6::CorePrivate)
 endif()
+
+if(BTR_BUILD_APP)
+  btr_test(tst_openui btr_openui openui::qtplugin)
+endif()

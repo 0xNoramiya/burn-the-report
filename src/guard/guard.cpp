@@ -341,8 +341,27 @@ Verdict Guard::check(const Card& card, const LanguagePack* textPack) const {
             fail(Check::Reference, QStringLiteral("reference.no-image"),
                  QStringLiteral("Series %1 has no image %2.").arg(*card.series).arg(*card.image));
         }
+        // The citation comes from the card's sentence, or from the sentence it names in citedIn, which
+        // must describe the same finding: a present (not negated) content word of the quote.
+        const Sentence* where = sentence;
+        if (!card.citedIn.isEmpty() && card.citedIn != card.sentenceId) {
+            where = report_.sentence(card.citedIn);
+            if (!where) {
+                fail(Check::Reference, QStringLiteral("reference.no-cited-sentence"),
+                     QStringLiteral("There is no sentence %1.").arg(card.citedIn));
+            } else {
+                const Polarity a = polarity(card.quote, pack_), b = polarity(where->outbound, pack_);
+                bool shared = false;
+                for (int i = 0; i < a.words.size(); ++i)
+                    for (int j = 0; j < b.words.size(); ++j)
+                        shared |= !a.negated.at(i) && !b.negated.at(j) && a.words.at(i) == b.words.at(j);
+                if (!shared)
+                    fail(Check::Reference, QStringLiteral("reference.cited-other-finding"),
+                         QStringLiteral("%1 doesn't describe the same finding as the quote.").arg(card.citedIn));
+            }
+        }
         bool cited = false;
-        for (const Citation& c : citations(sentence->outbound, pack_)) {
+        for (const Citation& c : citations(where ? where->outbound : QString(), pack_)) {
             const bool seriesOk = !c.series || *c.series == *card.series;
             if (!card.image)
                 cited |= c.series && *c.series == *card.series;

@@ -240,6 +240,26 @@ private slots:
         QVERIFY(codes(gaps.check(c)).contains("reference.no-image"));
     }
 
+    void citedInAnotherSentence() {
+        // An Impression card points where its Findings sentence cites the same finding.
+        Card c = card(Kind::Finding, "S6", "Acute right subdural hematoma, 12 mm", "Right subdural hematoma, 12 mm");
+        c.series = 3;
+        c.image = 45;
+        QVERIFY(codes(g.check(c)).contains("reference.not-cited"));  // S6 itself cites nothing
+        c.citedIn = "S1";
+        QVERIFY2(g.check(c).passed, qPrintable(codes(g.check(c)).join(',')));
+        QVERIFY(g.check(c).locationSpecified);
+        c.citedIn = "S2";  // "no midline shift": another finding
+        QVERIFY(codes(g.check(c)).contains("reference.cited-other-finding"));
+        c.citedIn = "S99";
+        QVERIFY(codes(g.check(c)).contains("reference.no-cited-sentence"));
+        c.citedIn = "S3";  // cites series 4, and only says the fracture is absent
+        c.series = 4;
+        c.image = 44;
+        const QStringList cs = codes(g.check(c));
+        QVERIFY2(cs.contains("reference.cited-other-finding"), qPrintable(cs.join(',')));
+    }
+
     // 7. Patient language
     void patientLanguage_data() {
         QTest::addColumn<QString>("text");
