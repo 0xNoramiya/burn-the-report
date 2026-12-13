@@ -4,3 +4,6 @@
 .DS_Store
 /eval/runs/
 /demo/cq500/
+
+# CQ500 and other datasets stay outside the repository
+/data/

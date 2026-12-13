@@ -2,6 +2,7 @@
 // btr-cli: the app's model pipeline without the UI.
 //
 //   btr-cli prompt                         the system prompt
+//   btr-cli series  STUDY                  the study's series, one line each (no patient fields)
 //   btr-cli payload [REPORT] [--study DIR] the request body, exactly as sent
 //   btr-cli stream  [REPORT] [--study DIR] --record DIR
 //                                          one live request; the reply streams to stdout
@@ -31,6 +32,7 @@
 #include "openui/library.h"
 #include "openui/qt/library.h"
 #include "openui/session.h"
+#include "study/study.h"
 
 Q_IMPORT_QML_PLUGIN(OpenUIPlugin)
 
@@ -76,6 +78,22 @@ int main(int argc, char** argv) {
     if (command == QLatin1String("prompt")) {
         out(btr::systemPrompt(*library) + QLatin1Char('\n'));
         return 0;
+    }
+    if (command == QLatin1String("series")) {
+        // What the viewer shows for a study, one line a series: no patient fields, no pixels.
+        if (args.size() < 2) return fail(QStringLiteral("series needs a study folder, disc or zip"));
+        const btr::Study study = btr::loadStudy(args.at(1));
+        for (const btr::Series& s : study.series)
+            out(QStringLiteral("Se %1  %2  %3  %4  %5 mm  images %6-%7 (%8)\n")
+                    .arg(s.number)
+                    .arg(s.description.isEmpty() ? QStringLiteral("(no description)") : s.description, s.modality,
+                         s.kernel.isEmpty() ? QStringLiteral("-") : s.kernel)
+                    .arg(s.sliceThickness, 0, 'g', 3)
+                    .arg(s.firstNumber())
+                    .arg(s.lastNumber())
+                    .arg(s.images.size()));
+        for (const btr::Skipped& k : study.skipped) std::fprintf(stderr, "skipped %s: %s\n", qPrintable(k.path), qPrintable(k.reason));
+        return study.series.isEmpty() ? 1 : 0;
     }
 
     // The report and the study.
