@@ -214,10 +214,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Saved %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Paste the report</source>
         <translation type="unfinished"></translation>
     </message>
@@ -636,6 +632,10 @@ IMPRESSION:
     </message>
     <message>
         <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The default, %1, was the most faithful of the fast models in this project&apos;s evaluation. %2 was the most faithful of all, about 26 s before the first card.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1075,6 +1075,10 @@ IMPRESSION:
         <source>Exported %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>%1 (from the file)</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>btr::AppSettings</name>
@@ -1114,7 +1118,7 @@ IMPRESSION:
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The quote also says &quot;%1&quot; is absent, and no negative chip shows it.</source>
+        <source>The sentence also says &quot;%1&quot; is absent; the quote leaves it out and no negative chip shows it.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1238,6 +1242,10 @@ IMPRESSION:
         <source>frame %1 is not in the file</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>the image is malformed</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>btr::ingest</name>
@@ -1320,6 +1328,10 @@ IMPRESSION:
     </message>
     <message>
         <source>The model sent an empty reply.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The endpoint reported an error: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1466,6 +1478,22 @@ IMPRESSION:
     </message>
     <message>
         <source>the file is empty</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the DICOMDIR is malformed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the file is malformed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Samples per Pixel is %1; DICOM allows 1, 3 or 4</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>damaged DICOM file: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

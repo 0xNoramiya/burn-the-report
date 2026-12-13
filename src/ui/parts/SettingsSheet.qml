@@ -40,6 +40,16 @@ Sheet {
             }
             Text { text: qsTr("Model"); color: Look.textSecondary; font.pixelSize: Look.fontBody }
             TextField { Layout.fillWidth: true; text: App.settings.model; onEditingFinished: App.settings.model = text }
+            Item { width: 1 }
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("The default, %1, was the most faithful of the fast models in this project's evaluation. "
+                           + "%2 was the most faithful of all, about 26 s before the first card.")
+                          .arg(App.settings.defaultModel).arg(App.settings.faithfulModel)
+                color: Look.textTertiary
+                font.pixelSize: Look.fontSmall
+            }
 
             Text { text: qsTr("API key"); color: Look.textSecondary; font.pixelSize: Look.fontBody }
             RowLayout {

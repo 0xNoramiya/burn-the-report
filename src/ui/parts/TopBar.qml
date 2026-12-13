@@ -127,6 +127,7 @@ Rectangle {
             ToolTip.text: qsTr("PDF of the verified cards (E)")
         }
         ToolButton {
+            objectName: "settingsButton"
             text: qsTr("Settings")
             onClicked: Ui.settingsOpen = true
         }

@@ -151,8 +151,10 @@ Still missed: 0. The 27 guard-only fails left, read by hand:
 
 ## Choosing the default model
 
-Checkpoint 3 of the brief: the table goes to the project owner before the default changes. The
-default is still `google/gemini-3.6-flash-free`, the model the demo was recorded with.
+Checkpoint 3 of the brief: the table went to the project owner before the default changed. On
+2026-12-13 the owner chose `google/gemini-3.5-flash-free`, the recommendation below; it was
+`google/gemini-3.6-flash-free`, the model the demo was recorded with. Settings names
+`gemini-4-hydrogen-free` as the slower, most faithful choice.
 
 - `gemini-4-hydrogen-free` is the most faithful: no violation in 14 runs, 99.1% verified, 97.1%
   coverage. But its first card takes 26 s, against 2.5 s, and the app is built around streaming.
@@ -164,8 +166,8 @@ default is still `google/gemini-3.6-flash-free`, the model the demo was recorded
 - The Gemini 4 carbon and neon models made 8 violations each, mostly Notes on withheld sentences in
   `injected.txt`, and are slow.
 
-**Recommendation:** `google/gemini-3.5-flash-free` as the default, and `gemini-4-hydrogen-free` named
-in Settings for anyone who will wait 30 s for the most faithful reply. The decision is the owner's.
+**Recommendation, taken:** `google/gemini-3.5-flash-free` as the default, and `gemini-4-hydrogen-free`
+named in Settings for anyone who will wait 30 s for the most faithful reply.
 
 ## Still to do
 

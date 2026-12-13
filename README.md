@@ -30,8 +30,8 @@ also judged by a separate hand-annotated check.
   faithful cards (a chip "Ventricles not enlarged" read as a flip, among others). Those causes are
   fixed; on the same replies six of the seven models now have 97% to 99% of their faithful cards
   verified.
-- **Speed:** with `gemini-3.6-flash-free`, the first card appears 2.5 s after **Send** (median) and the
-  reply is complete at 3.9 s.
+- **Speed:** with the default model, `gemini-3.5-flash-free`, the first card appears 2.8 s after
+  **Send** (median) and the reply is complete at 4.6 s.
 
 The limits are in EVAL.md too: the reports are synthetic, the free-model quota stopped 63 of the 147
 planned runs, and the rescored numbers reuse the replies that found the bugs.

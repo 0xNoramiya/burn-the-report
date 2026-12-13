@@ -15,6 +15,11 @@
 
 namespace btr::llm {
 
+/// Chosen from EVAL.md (checkpoint 3): the most faithful of the fast models.
+inline constexpr const char* kDefaultModel = "google/gemini-3.5-flash-free";
+/// The most faithful in EVAL.md, but about 26 s to its first card; Settings names it.
+inline constexpr const char* kFaithfulModel = "google/gemini-4-hydrogen-free";
+
 struct Endpoint {
     QString baseUrl = QStringLiteral("https://api.thesys.dev/v1");  // OpenUI Cloud
     QString model;

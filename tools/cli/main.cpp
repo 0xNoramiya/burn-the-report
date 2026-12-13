@@ -141,7 +141,7 @@ int main(int argc, char** argv) {
 
     btr::llm::Endpoint endpoint;
     endpoint.baseUrl = qEnvironmentVariable("OPENUI_BASE_URL", endpoint.baseUrl);
-    endpoint.model = qEnvironmentVariable("OPENUI_MODEL", QStringLiteral("google/gemini-3.6-flash-free"));
+    endpoint.model = qEnvironmentVariable("OPENUI_MODEL", QString::fromLatin1(btr::llm::kDefaultModel));
     endpoint.apiKey = qEnvironmentVariable("OPENUI_API_KEY", qEnvironmentVariable("THESYS_API_KEY"));
     if (endpoint.apiKey.isEmpty() && qEnvironmentVariableIsSet("OPENUI_API_KEY_FILE")) {
         // A key in a file keeps it out of shell history and process listings.

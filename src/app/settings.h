@@ -28,9 +28,11 @@ class AppSettings : public QObject {
     Q_PROPERTY(bool local READ local NOTIFY changed)
     Q_PROPERTY(QString keychainError READ keychainError NOTIFY keyChanged)
     Q_PROPERTY(QString folder READ folder CONSTANT)
+    Q_PROPERTY(QString defaultModel READ defaultModel CONSTANT)
+    Q_PROPERTY(QString faithfulModel READ faithfulModel CONSTANT)
 
 public:
-    static constexpr const char* kDefaultModel = "google/gemini-3.6-flash-free";
+    static constexpr const char* kDefaultModel = llm::kDefaultModel;
 
     /// `path`: the settings file; empty for app-data/settings.ini.
     explicit AppSettings(const QString& path = {}, QObject* parent = nullptr);
@@ -38,6 +40,8 @@ public:
     [[nodiscard]] QString baseUrl() const;
     void setBaseUrl(const QString& v);
     [[nodiscard]] QString model() const;
+    [[nodiscard]] static QString defaultModel() { return QString::fromLatin1(llm::kDefaultModel); }
+    [[nodiscard]] static QString faithfulModel() { return QString::fromLatin1(llm::kFaithfulModel); }
     void setModel(const QString& v);
     [[nodiscard]] QString theme() const;
     void setTheme(const QString& v);
