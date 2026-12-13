@@ -2,6 +2,7 @@
 // The DICOM import on any bytes: the first byte picks how the file is presented (a lone file, a
 // DICOMDIR, a .zip), the rest is the file. The study loads or reports what it skipped; every image
 // it keeps decodes or fails with a reason.
+#include <cstdlib>
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
@@ -28,7 +29,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         for (const Image& image : series.images) {
             QString error;
             const Pixels p = decoder.decode(image, &error);
-            if (!p.isNull() && qsizetype(p.width) * p.height > p.values.size()) __builtin_trap();
+            if (!p.isNull() && qsizetype(p.width) * p.height > p.values.size()) std::abort();
         }
     }
     (void)seriesIndex(s, PackRegistry::english());
