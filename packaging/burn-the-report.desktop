@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Burn the Report
+Comment=Read a radiology report beside its images, every card tied to a sentence
+Exec=burn-the-report
+Icon=burn-the-report
+Categories=Graphics;Viewer;
+Terminal=false

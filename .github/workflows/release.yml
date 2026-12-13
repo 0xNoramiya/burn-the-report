@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: MIT
+# Prebuilt apps: a Linux AppImage, a macOS .app (zip) and a Windows folder (zip). Each package is
+# smoke-tested as a user would run it: --demo --smoke opens the bundled phantom, redacts, replays
+# the recorded reply, runs the guard and exports, with no key and no network.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  QT_VERSION: "6.8.3"
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Qt's x86_64 binaries are built on RHEL 8; Ubuntu 22.04 keeps the AppImage's glibc old.
+          - { name: Linux, os: ubuntu-22.04 }
+          # macos-15: Qt 6.8 links the AGL framework, which the SDK on macos-latest no longer has.
+          - { name: macOS, os: macos-15 }
+          - { name: Windows, os: windows-2022 }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build pkg-config libsecret-1-dev libgl-dev libegl-dev libxkbcommon-dev \
+            libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-render-util0 libxcb-xkb1 \
+            libxcb-image0 libxcb-shape0 libopengl0 libgbm1 libdrm2 libegl-mesa0 libgl1-mesa-dri libfuse2
+      - name: macOS packages
+        if: runner.os == 'macOS'
+        run: brew install ninja
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          modules: qtshadertools qtpdf
+          cache: true
+      - name: Build
+        shell: bash
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBTR_BUILD_TESTS=OFF
+          cmake --build build --parallel --target burn-the-report
+
+      - name: AppImage (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl -sSLO https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -sSLO https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x linuxdeploy*.AppImage
+          mkdir -p dist
+          QMAKE=$(which qmake) \
+          QML_SOURCES_PATHS="$PWD/src/ui:$PWD/src/viewer:$PWD/build/_deps/openui_qt-src/qt/qml" \
+          EXTRA_PLATFORM_PLUGINS="libqoffscreen.so;libqwayland-egl.so;libqwayland-generic.so" \
+            ./linuxdeploy-x86_64.AppImage --appimage-extract-and-run --appdir AppDir \
+              -e build/src/ui/burn-the-report -d packaging/burn-the-report.desktop \
+              -i packaging/burn-the-report.png --plugin qt --output appimage
+          mv Burn_the_Report-*x86_64.AppImage dist/burn-the-report-linux-x86_64.AppImage
+      - name: Smoke the AppImage (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          QT_QPA_PLATFORM=offscreen dist/burn-the-report-linux-x86_64.AppImage --appimage-extract-and-run \
+            --demo --smoke | tee smoke.txt
+          grep -q "smoke: OK" smoke.txt
+
+      - name: App (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist
+          macdeployqt build/src/ui/burn-the-report.app -qmldir=src/ui -qmldir=src/viewer \
+            -qmldir=build/_deps/openui_qt-src/qt/qml
+          ditto -c -k --keepParent build/src/ui/burn-the-report.app dist/burn-the-report-macos.zip
+      - name: Smoke the app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir unpacked && ditto -x -k dist/burn-the-report-macos.zip unpacked
+          QT_QPA_PLATFORM=offscreen unpacked/burn-the-report.app/Contents/MacOS/burn-the-report --demo --smoke | tee smoke.txt
+          grep -q "smoke: OK" smoke.txt
+
+      - name: Folder (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir -p dist pkg/burn-the-report
+          cp build/src/ui/burn-the-report.exe pkg/burn-the-report/
+          windeployqt --release --qmldir src/ui --qmldir src/viewer --qmldir build/_deps/openui_qt-src/qt/qml \
+            pkg/burn-the-report/burn-the-report.exe
+          (cd pkg && 7z a -tzip ../dist/burn-the-report-windows-x64.zip burn-the-report > /dev/null)
+      - name: Smoke the folder (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_FORCE_STDERR_LOGGING: "1"
+          QT_QPA_FONTDIR: 'C:\Windows\Fonts'
+        run: |
+          mkdir unpacked && 7z x dist/burn-the-report-windows-x64.zip -ounpacked > /dev/null
+          unpacked/burn-the-report/burn-the-report.exe --demo --smoke | tee smoke.txt
+          grep -q "smoke: OK" smoke.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: burn-the-report-${{ runner.os }}
+          path: dist/*
+
+  publish:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          body: |
+            Burn the Report: a radiology report beside its images, every card tied to the sentence it came from.
+            Not for clinical use.
+
+            Try it without a key or a network: run it with `--demo`.
+            Linux: `chmod +x burn-the-report-linux-x86_64.AppImage && ./burn-the-report-linux-x86_64.AppImage --demo`.
+            macOS: unzip; the app is not notarized, so the first time, right-click it and choose Open.
+            Windows: unzip and run `burn-the-report.exe --demo`.
+            Reading photos and scanned PDFs needs the tesseract program installed separately.

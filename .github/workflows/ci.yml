@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: MIT
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  QT_VERSION: "6.8.3"
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, id: linux, os: ubuntu-24.04 }
+          # macos-15: Qt 6.8 links the AGL framework, which the SDK on macos-latest no longer has.
+          - { name: macOS, id: macos, os: macos-15 }
+          - { name: Windows, id: windows, os: windows-2022 }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        # xvfb and Mesa: the viewer's GPU benchmark draws through Xvfb with Mesa's OpenGL.
+        # libsecret: QtKeychain's Secret Service backend. tesseract: OCR of scans and photos.
+        run: >
+          sudo apt-get update && sudo apt-get install -y ninja-build pkg-config libsecret-1-dev
+          libgl-dev libegl-dev libxkbcommon-dev xvfb libgl1-mesa-dri libxkbcommon-x11-0 libxcb-cursor0
+          libxcb-icccm4 libxcb-keysyms1 libxcb-render-util0 libxcb-xkb1 libxcb-image0 libxcb-shape0
+          libgbm1 libdrm2 libegl-mesa0 tesseract-ocr tesseract-ocr-eng fonts-dejavu-core
+      - name: macOS packages
+        if: runner.os == 'macOS'
+        run: brew install ninja tesseract
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          # Shader Tools bakes the viewer's shaders; Qt Pdf reads PDF reports.
+          modules: qtshadertools qtpdf
+          cache: true
+      - name: Configure
+        shell: bash
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_FORCE_STDERR_LOGGING: "1"
+        run: |
+          # Offscreen on Windows reads fonts from a directory, not from DirectWrite.
+          if [ "$RUNNER_OS" = Windows ]; then export QT_QPA_FONTDIR='C:\Windows\Fonts'; fi
+          ctest --test-dir build --output-on-failure
+      - name: Smoke (the demo end to end, no key, no network)
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_FORCE_STDERR_LOGGING: "1"
+        run: |
+          case "$RUNNER_OS" in
+            Linux) app=build/src/ui/burn-the-report ;;
+            macOS) app=build/src/ui/burn-the-report.app/Contents/MacOS/burn-the-report ;;
+            Windows) app=build/src/ui/burn-the-report.exe; export QT_QPA_FONTDIR='C:\Windows\Fonts' ;;
+          esac
+          "$app" --demo --smoke | tee smoke.txt
+          grep -q "smoke: OK" smoke.txt
+      - name: Viewer benchmark (Linux, Mesa software OpenGL under Xvfb)
+        if: runner.os == 'Linux'
+        # 600 frames at 512x512 and at 1024x1024, one image per frame; fails under 55 fps.
+        run: >
+          xvfb-run -a -s "-screen 0 1920x1080x24" env QT_QPA_PLATFORM=xcb
+          build/src/ui/burn-the-report --bench | tee bench.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-${{ matrix.id }}
+          path: |
+            smoke.txt
+            bench.txt
+          if-no-files-found: warn
