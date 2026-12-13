@@ -68,7 +68,7 @@ CardFrame {
             spacing: 6
             SentenceTag { sentence: card.sentence }
             Pill {
-                text: card.hasCitation ? "Se " + props.series + " · Im " + props.image
+                text: card.hasCitation ? qsTr("Se %1 · Im %2").arg(props.series).arg(props.image)
                       : card.pin ? qsTr("Located by you: Se %1 · Im %2").arg(card.pin.series).arg(card.pin.image)
                       : qsTr("Location not specified")
                 // A failed card's image is not trusted: shown, but not as a link.

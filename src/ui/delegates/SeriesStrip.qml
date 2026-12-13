@@ -49,7 +49,7 @@ Rectangle {
             Column {
                 anchors { left: thumb.right; leftMargin: 10; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 spacing: 3
-                Text { text: "Se " + tile.number; color: Look.text; font.pixelSize: Look.fontTitle; font.weight: Font.DemiBold; font.family: Look.mono }
+                Text { text: qsTr("Se %1").arg(tile.number); color: Look.text; font.pixelSize: Look.fontTitle; font.weight: Font.DemiBold; font.family: Look.mono }
                 Text { width: parent.width; text: tile.modelData.description ?? ""; color: Look.textSecondary; font.pixelSize: Look.fontSmall; elide: Text.ElideRight }
                 Text { text: qsTr("%n images", "", tile.modelData.images ?? 0); color: Look.textTertiary; font.pixelSize: Look.fontSmall }
             }

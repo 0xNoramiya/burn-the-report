@@ -44,3 +44,14 @@ target_link_libraries(burn-the-report PRIVATE btr_app btr_appplugin openui::qtpl
 set_target_properties(burn-the-report PROPERTIES MACOSX_BUNDLE TRUE WIN32_EXECUTABLE TRUE)
 btr_warnings(burn-the-report)
 install(TARGETS burn-the-report BUNDLE DESTINATION . RUNTIME DESTINATION bin)
+
+# The interface is English and translatable: every string on screen goes through qsTr, tr or
+# QCoreApplication::translate. `cmake --build build --target update_translations` refreshes the
+# .ts files from the sources; each translation is compiled into the app under :/i18n, where main.cpp
+# loads the one for the user's locale. The report-language rules are not here: they are language
+# packs (src/lang/packs).
+qt_add_translations(TARGETS burn-the-report
+  SOURCE_TARGETS burn-the-report btr_app btr_core btr_dicom btr_llm btr_openui btr_ingest btr_export btr_viewer
+  TS_FILES ${CMAKE_SOURCE_DIR}/i18n/burn-the-report_en.ts
+  RESOURCE_PREFIX /i18n
+  LUPDATE_OPTIONS -no-obsolete -locations none)

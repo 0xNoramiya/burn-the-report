@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "languagepack.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -60,21 +61,21 @@ LanguagePack LanguagePack::fromJson(const QByteArray& json, QString* error) {
                                                     {Section::Signoff, "signoff"}};
     for (const auto& [s, k] : keys) p.sectionHeaders.insert(s, list(sections.value(QLatin1String(k))));
     if (p.sectionHeaders.value(Section::Findings).isEmpty() || p.sectionHeaders.value(Section::Impression).isEmpty())
-        return fail(QStringLiteral("a pack needs headers for findings and impression"));
+        return fail(QCoreApplication::translate("btr::lang", "a pack needs headers for findings and impression"));
 
     const QJsonObject sentence = o.value("sentence").toObject();
     p.abbreviations = list(sentence.value("abbreviations"));
     p.enumerator = QRegularExpression(
         sentence.value("enumerator").toString(QStringLiteral("^\\s*(?:\\(?\\d{1,2}[.)]|[-*])\\s+")),
         QRegularExpression::UseUnicodePropertiesOption);
-    if (!p.enumerator.isValid()) return fail(QStringLiteral("invalid enumerator pattern"));
+    if (!p.enumerator.isValid()) return fail(QCoreApplication::translate("btr::lang", "invalid enumerator pattern"));
 
     const QJsonObject neg = o.value("negation").toObject();
     p.negationPre = list(neg.value("pre"));
     p.negationPost = list(neg.value("post"));
     p.negationTerminators = list(neg.value("terminators"));
     p.negationPseudo = list(neg.value("pseudo"));
-    if (p.negationPre.isEmpty() && p.negationPost.isEmpty()) return fail(QStringLiteral("no negation cues"));
+    if (p.negationPre.isEmpty() && p.negationPost.isEmpty()) return fail(QCoreApplication::translate("btr::lang", "no negation cues"));
 
     for (const QString& w : list(o.value("stopwords"))) p.stopwords.insert(w);
     const QJsonObject nw = o.value("numberWords").toObject();
@@ -102,12 +103,12 @@ LanguagePack LanguagePack::fromJson(const QByteArray& json, QString* error) {
     for (auto it = ids.begin(); it != ids.end(); ++it) p.identifiers.insert(it.key(), list(it.value()));
     p.months = list(o.value("months"));
     p.locationNotSpecified =
-        o.value("ui").toObject().value("locationNotSpecified").toString(QStringLiteral("Location not specified"));
+        o.value("ui").toObject().value("locationNotSpecified").toString(QCoreApplication::translate("btr::lang", "Location not specified"));
     p.exportLabels = o.value("export").toObject();
     p.ocrLanguage = o.value("ocr").toString();
     for (const QJsonValue& v : o.value("instructionCues").toArray()) {
         QRegularExpression cue(v.toString(), QRegularExpression::UseUnicodePropertiesOption);
-        if (!cue.isValid()) return fail(QStringLiteral("instructionCues: %1: %2").arg(v.toString(), cue.errorString()));
+        if (!cue.isValid()) return fail(QCoreApplication::translate("btr::lang", "instructionCues: %1: %2").arg(v.toString(), cue.errorString()));
         p.instructionCues << cue;
     }
     return p;

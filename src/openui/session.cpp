@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "session.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QQmlEngine>
@@ -76,7 +77,7 @@ Demo prepareDemo(QString* error) {
     }
     QFile report(QStringLiteral(":/btr/demo/report.txt"));
     if (!report.open(QIODevice::ReadOnly)) {
-        *error = QStringLiteral("the demo report is missing from the build");
+        *error = QCoreApplication::translate("btr::session", "the demo report is missing from the build");
         return {};
     }
     d.reportText = QString::fromUtf8(report.readAll());

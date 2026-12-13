@@ -34,7 +34,7 @@ Popup {
             Layout.fillWidth: true
             spacing: 6
             Repeater {
-                model: ["Only show what's in the impression", "What does midline shift mean?"]
+                model: [qsTr("Only show what's in the impression"), qsTr("What does midline shift mean?")]
                 delegate: Button {
                     required property string modelData
                     text: modelData

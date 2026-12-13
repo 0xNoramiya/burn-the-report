@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "cards.h"
 
+#include <QCoreApplication>
 #include <cmath>
 
 #include "openui/value.hpp"
@@ -53,7 +54,7 @@ struct Walker {
         if (v.isString()) return QString::fromStdString(v.asString());
         if (v.isNumber()) return QString::number(v.asNumber());
         problems->append({guard::Check::Anchor, QStringLiteral("card.not-literal"),
-                          QStringLiteral("%1 must be written out, not computed.").arg(QLatin1String(prop))});
+                          QCoreApplication::translate("btr::cards", "%1 must be written out, not computed.").arg(QLatin1String(prop))});
         return {};
     }
     std::optional<int> number(const openui::Element& e, const char* prop, QList<Problem>* problems) const {
@@ -62,7 +63,7 @@ struct Walker {
         if (v.isNumber() && std::isfinite(v.asNumber()) && v.asNumber() == std::floor(v.asNumber()))
             return int(v.asNumber());
         problems->append({guard::Check::Reference, QStringLiteral("card.not-literal"),
-                          QStringLiteral("%1 must be a whole number written out.").arg(QLatin1String(prop))});
+                          QCoreApplication::translate("btr::cards", "%1 must be a whole number written out.").arg(QLatin1String(prop))});
         return std::nullopt;
     }
 
@@ -131,7 +132,7 @@ struct Walker {
             c.id = text(e, "cardId", &problems);
         } else {
             problems.append({guard::Check::Anchor, QStringLiteral("card.not-a-report-card"),
-                             QStringLiteral("%1 is not a report card, so nothing in it is checked.").arg(type)});
+                             QCoreApplication::translate("btr::cards", "%1 is not a report card, so nothing in it is checked.").arg(type)});
         }
         if (c.id.isEmpty() && type != QLatin1String("PinPrompt")) c.id = a.statementId;
         out.append(a);
@@ -173,10 +174,10 @@ Assessment assess(const openui::Element& root, const guard::Guard& guard, bool p
                 if (b.component == QLatin1String("FindingCard") && b.card.id == a.card.id) target = &b;
             if (!target)
                 a.verdict.problems.append({guard::Check::Reference, QStringLiteral("pin.unknown-card"),
-                                           QStringLiteral("There is no finding card %1.").arg(a.card.id)});
+                                           QCoreApplication::translate("btr::cards", "There is no finding card %1.").arg(a.card.id)});
             else if (target->card.series)
                 a.verdict.problems.append({guard::Check::Reference, QStringLiteral("pin.already-located"),
-                                           QStringLiteral("%1 already has a location from the report.").arg(a.card.id)});
+                                           QCoreApplication::translate("btr::cards", "%1 already has a location from the report.").arg(a.card.id)});
         } else if (kCards.contains(a.component)) {
             a.verdict = guard.check(a.card, textPack);
         }
@@ -184,7 +185,7 @@ Assessment assess(const openui::Element& root, const guard::Guard& guard, bool p
         if (a.component == QLatin1String("FindingCard")) {
             if (ids.contains(a.card.id))
                 a.verdict.problems.append({guard::Check::Anchor, QStringLiteral("card.duplicate-id"),
-                                           QStringLiteral("Two cards share the id %1.").arg(a.card.id)});
+                                           QCoreApplication::translate("btr::cards", "Two cards share the id %1.").arg(a.card.id)});
             ids.insert(a.card.id);
         }
         a.verdict.cardId = a.card.id;
@@ -210,7 +211,7 @@ Assessment assess(const openui::Element& root, const guard::Guard& guard, bool p
             QStringList words(negated.begin(), negated.end());
             words.sort();
             a.verdict.problems.append({guard::Check::Polarity, QStringLiteral("polarity.negative-not-shown"),
-                                       QStringLiteral("The quote also says \"%1\" is absent, and no negative chip "
+                                       QCoreApplication::translate("btr::cards", "The quote also says \"%1\" is absent, and no negative chip "
                                                       "shows it.")
                                            .arg(words.join(QLatin1Char(' ')))});
             a.verdict.passed = false;

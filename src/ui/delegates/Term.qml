@@ -36,6 +36,7 @@ Rectangle {
         cursorShape: Qt.PointingHandCursor
         enabled: !chip.failed && !App.streaming
         // The request goes to the model in English; its answer is in $lang.
+        // A message to the model, not text on screen: it stays in the prompt's language.
         onClicked: chip.ui.triggerAction("Explain \"" + chip.props.term + "\" (" + chip.props.sentence + ")")
     }
     ToolTip.visible: hover.containsMouse

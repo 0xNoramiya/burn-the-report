@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "writer.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>
@@ -60,7 +61,7 @@ bool writeImage(const QString& path, const WriteSpec& s, QString* error) {
     quietGdcm();
     const qsizetype count = qsizetype(s.width) * s.height * s.frames;
     if (s.values.size() != count) {
-        *error = QStringLiteral("expected %1 values, got %2").arg(count).arg(s.values.size());
+        *error = QCoreApplication::translate("btr::study", "expected %1 values, got %2").arg(count).arg(s.values.size());
         return false;
     }
     gdcm::ImageWriter w;
@@ -134,7 +135,7 @@ bool writeImage(const QString& path, const WriteSpec& s, QString* error) {
         change.SetTransferSyntax(target);
         change.SetInput(im);
         if (!change.Change()) {
-            *error = QStringLiteral("cannot encode %1").arg(QString::fromLatin1(gdcm::TransferSyntax::GetTSString(target)));
+            *error = QCoreApplication::translate("btr::study", "cannot encode %1").arg(QString::fromLatin1(gdcm::TransferSyntax::GetTSString(target)));
             return false;
         }
         w.SetImage(change.GetOutput());
@@ -145,7 +146,7 @@ bool writeImage(const QString& path, const WriteSpec& s, QString* error) {
     QDir().mkpath(QFileInfo(path).absolutePath());
     w.SetFileName(path.toLocal8Bit().constData());
     if (!w.Write()) {
-        *error = QStringLiteral("cannot write %1").arg(path);
+        *error = QCoreApplication::translate("btr::study", "cannot write %1").arg(path);
         return false;
     }
     return true;
@@ -164,7 +165,7 @@ bool writeDicomdir(const QString& root, const QStringList& files, QString* error
     gen.SetRootDirectory(QDir(root).absolutePath().toStdString());
     gen.SetDescriptor("BTR_PHANTOM");
     if (!gen.Generate()) {
-        *error = QStringLiteral("cannot build the DICOMDIR");
+        *error = QCoreApplication::translate("btr::study", "cannot build the DICOMDIR");
         return false;
     }
     gdcm::Writer w;
@@ -174,7 +175,7 @@ bool writeDicomdir(const QString& root, const QStringList& files, QString* error
     w.SetFile(file);
     w.SetFileName(base.filePath(QStringLiteral("DICOMDIR")).toLocal8Bit().constData());
     if (!w.Write()) {
-        *error = QStringLiteral("cannot write the DICOMDIR");
+        *error = QCoreApplication::translate("btr::study", "cannot write the DICOMDIR");
         return false;
     }
     return true;

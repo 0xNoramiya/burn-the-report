@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "ingest.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -49,12 +50,12 @@ Result readText(const QString& path) {
     r.origin = QStringLiteral("txt");
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly)) {
-        r.error = QStringLiteral("Cannot open %1: %2").arg(QFileInfo(path).fileName(), f.errorString());
+        r.error = QCoreApplication::translate("btr::ingest", "Cannot open %1: %2").arg(QFileInfo(path).fileName(), f.errorString());
         return r;
     }
     const QByteArray bytes = f.read(4 << 20);
     if (bytes.contains('\0')) {
-        r.error = QStringLiteral("%1 is not a text file.").arg(QFileInfo(path).fileName());
+        r.error = QCoreApplication::translate("btr::ingest", "%1 is not a text file.").arg(QFileInfo(path).fileName());
         return r;
     }
     r.text = normalizeTranscription(QString::fromUtf8(bytes));
@@ -69,7 +70,7 @@ Result runTesseract(const QStringList& images, const QString& language, const QS
     r.needsReview = true;
     const QString program = tesseractProgram();
     if (program.isEmpty()) {
-        r.error = QStringLiteral("Text recognition needs the tesseract program, which is not installed. Paste the "
+        r.error = QCoreApplication::translate("btr::ingest", "Text recognition needs the tesseract program, which is not installed. Paste the "
                                  "report instead, or open its PDF.");
         return r;
     }
@@ -83,14 +84,14 @@ Result runTesseract(const QStringList& images, const QString& language, const QS
         p.start();
         if (!p.waitForFinished(120000) || p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0) {
             p.kill();
-            r.error = QStringLiteral("Text recognition failed: %1")
+            r.error = QCoreApplication::translate("btr::ingest", "Text recognition failed: %1")
                           .arg(QString::fromLocal8Bit(p.readAllStandardError()).trimmed().left(300));
             return r;
         }
         pages << QString::fromUtf8(p.readAllStandardOutput());
     }
     r.text = normalizeTranscription(pages.join(QLatin1Char('\n')));
-    if (r.text.trimmed().isEmpty()) r.error = QStringLiteral("No text was recognized in the image.");
+    if (r.text.trimmed().isEmpty()) r.error = QCoreApplication::translate("btr::ingest", "No text was recognized in the image.");
     return r;
 }
 
@@ -101,7 +102,7 @@ Result readPdf(const QString& path, const QString& ocrLanguage) {
     r.origin = QStringLiteral("pdf-text");
     QPdfDocument doc;
     if (doc.load(path) != QPdfDocument::Error::None) {
-        r.error = QStringLiteral("Cannot open %1 as a PDF.").arg(QFileInfo(path).fileName());
+        r.error = QCoreApplication::translate("btr::ingest", "Cannot open %1 as a PDF.").arg(QFileInfo(path).fileName());
         return r;
     }
     QStringList pages;
@@ -122,14 +123,14 @@ Result readPdf(const QString& path, const QString& ocrLanguage) {
         images << file;
     }
     if (images.isEmpty()) {
-        r.error = QStringLiteral("%1 has no text layer and no page could be rendered.").arg(QFileInfo(path).fileName());
+        r.error = QCoreApplication::translate("btr::ingest", "%1 has no text layer and no page could be rendered.").arg(QFileInfo(path).fileName());
         return r;
     }
     return runTesseract(images, ocrLanguage, QStringLiteral("pdf-ocr"));
 }
 
 Result ocrImage(const QString& path, const QString& ocrLanguage) {
-    if (!QFileInfo::exists(path)) return {{}, QStringLiteral("photo-ocr"), true, QStringLiteral("The image is missing.")};
+    if (!QFileInfo::exists(path)) return {{}, QStringLiteral("photo-ocr"), true, QCoreApplication::translate("btr::ingest", "The image is missing.")};
     return runTesseract({path}, ocrLanguage, QStringLiteral("photo-ocr"));
 }
 

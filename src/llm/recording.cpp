@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "recording.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QFile>
 #include <QJsonDocument>
@@ -32,7 +33,7 @@ bool Recording::loadData(const QByteArray& data, Recording* out, QString* error)
         QJsonParseError pe;
         const QJsonDocument doc = QJsonDocument::fromJson(line, &pe);
         if (!doc.isObject()) {
-            *error = QStringLiteral("line %1: %2").arg(lineNo).arg(pe.errorString());
+            *error = QCoreApplication::translate("btr::llm", "line %1: %2").arg(lineNo).arg(pe.errorString());
             return false;
         }
         const QJsonObject o = doc.object();

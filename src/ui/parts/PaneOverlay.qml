@@ -40,7 +40,7 @@ Item {
         spacing: 2
         Label {
             objectName: "seImLabel"
-            text: overlay.pane ? "Se " + overlay.pane.seriesNumber + " · Im " + overlay.pane.imageNumber : ""
+            text: overlay.pane ? qsTr("Se %1 · Im %2").arg(overlay.pane.seriesNumber).arg(overlay.pane.imageNumber) : ""
             font.pixelSize: Look.fontHeading
             font.weight: Font.DemiBold
             font.family: Look.mono

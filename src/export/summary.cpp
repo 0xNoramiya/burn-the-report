@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "summary.h"
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QFontMetricsF>
 #include <QPageSize>
@@ -112,7 +113,7 @@ int layOut(const Summary& s, const QString& path, int totalPages, QString* error
     pdf.setCreator(QStringLiteral("Burn the Report"));
     QPainter p;
     if (!p.begin(&pdf)) {
-        if (error) *error = QStringLiteral("Cannot write %1.").arg(path);
+        if (error) *error = QCoreApplication::translate("btr::export", "Cannot write %1.").arg(path);
         return 0;
     }
     QFont small(QStringLiteral("Helvetica"));
