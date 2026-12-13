@@ -61,6 +61,7 @@ private:
     QString recordDir_;
     QByteArray buffer_;
     QString text_;
+    QString streamError_;  // an error the endpoint sent inside the stream
     QElapsedTimer clock_;
     qint64 first_ = -1;
     QJsonArray chunks_;

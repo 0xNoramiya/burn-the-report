@@ -39,6 +39,7 @@ void Client::send(const QJsonArray& messages) {
     chunks_ = {};
     buffer_.clear();
     text_.clear();
+    streamError_.clear();
     first_ = -1;
     const QUrl url = endpoint_.completionsUrl();
     if (!url.isValid() || (url.scheme() != QLatin1String("https") && url.scheme() != QLatin1String("http"))) {
@@ -67,6 +68,9 @@ void Client::send(const QJsonArray& messages) {
         } else if (r->error() != QNetworkReply::NoError || status >= 400) {
             const QByteArray rest = buffer_ + r->readAll();
             emit failed(tr("HTTP %1: %2 %3").arg(status).arg(r->errorString(), QString::fromUtf8(rest.left(400))));
+        } else if (!streamError_.isEmpty()) {
+            // Some endpoints answer 200 and put the error in the stream (no credits, a bad model name).
+            emit failed(tr("The endpoint reported an error: %1").arg(streamError_));
         } else if (text_.isEmpty()) {
             emit failed(tr("The model sent an empty reply."));
         } else {
@@ -91,6 +95,12 @@ void Client::readEvents() {
         line = line.mid(5).trimmed();
         if (line == "[DONE]") continue;
         const QJsonObject o = QJsonDocument::fromJson(line).object();
+        if (o.contains(QLatin1String("error")) && streamError_.isEmpty()) {
+            const QJsonValue e = o.value("error");
+            streamError_ = (e.isObject() ? e.toObject().value("message").toString() : e.toString()).left(400);
+            if (streamError_.isEmpty()) streamError_ = QString::fromUtf8(line.left(400));
+            continue;
+        }
         const QString piece =
             o.value("choices").toArray().at(0).toObject().value("delta").toObject().value("content").toString();
         if (piece.isEmpty()) continue;

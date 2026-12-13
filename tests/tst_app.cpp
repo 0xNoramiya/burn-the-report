@@ -56,6 +56,7 @@ public:
     QList<Request> requests;
     QStringList replies;
     QString redirectTo;
+    QString streamError;  // sent inside a 200 stream, as some endpoints report errors
     int chunkSize = 24;
 
     bool listen() {
@@ -88,8 +89,14 @@ private:
             s->disconnectFromHost();
             return;
         }
-        const QString text = replies.isEmpty() ? QString() : replies.takeFirst();
         s->write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n");
+        if (!streamError.isEmpty()) {
+            const QJsonObject error{{"error", QJsonObject{{"message", streamError}, {"code", "429"}}}};
+            s->write("id: 1\ndata: " + QJsonDocument(error).toJson(QJsonDocument::Compact) + "\n\n");
+            s->disconnectFromHost();
+            return;
+        }
+        const QString text = replies.isEmpty() ? QString() : replies.takeFirst();
         auto* timer = new QTimer(s);
         auto at = std::make_shared<qsizetype>(0);
         connect(timer, &QTimer::timeout, s, [this, s, timer, text, at] {
@@ -268,6 +275,42 @@ private slots:
         QTRY_VERIFY(label->property("text").toString().contains(QStringLiteral("Im 17")));
     }
 
+    // A window the scanner stored in the file is offered with the presets, and W reaches it. The
+    // phantom stores BRAIN 80/40 and BONE 2800/600, the same as the default presets, so neither is
+    // offered twice; with presets of the user's own, the stored one appears.
+    void storedWindowsAreOffered() {
+        auto storedNames = [this] {
+            QStringList out;
+            for (const QVariant& v : app->windowPresets())
+                if (v.toMap().value("stored").toBool()) out << v.toMap().value("name").toString();
+            return out;
+        };
+        QCOMPARE(app->series(), 2);
+        QVERIFY(storedNames().isEmpty());
+        QObject* settings = app->property("settings").value<QObject*>();
+        QVERIFY(settings);
+        const QVariant defaults = settings->property("presets");
+        settings->setProperty("presets", QVariantList{QVariantMap{{"name", "Subdural"}, {"width", 200}, {"level", 75}},
+                                                      QVariantMap{{"name", "Brain"}, {"width", 100}, {"level", 35}}});
+        QTRY_COMPARE(storedNames(), QStringList{QStringLiteral("BRAIN (from the file)")});
+        const QString start = app->resolveWindow(app->window()).value("name").toString();
+        app->setWindowPreset(QStringLiteral("Subdural"));
+        int steps = 0;
+        while (app->resolveWindow(app->window()).value("name").toString() != storedNames().first() && steps < 10) {
+            QTest::keyClick(window, Qt::Key_W);
+            ++steps;
+        }
+        QCOMPARE(steps, 2);  // Subdural, Brain (the user's), then the file's
+        const QVariantMap shown = app->resolveWindow(app->window());
+        QCOMPARE(shown.value("width").toDouble(), 80.0);
+        QCOMPARE(shown.value("level").toDouble(), 40.0);
+        QVERIFY(shown.value("stored").toBool());
+        for (int i = 0; i < steps; ++i) QTest::keyClick(window, Qt::Key_W, Qt::ShiftModifier);
+        settings->setProperty("presets", defaults);
+        QTRY_VERIFY(storedNames().isEmpty());
+        app->setWindowPreset(start);
+    }
+
     void keyboard() {
         // J and K walk the findings in rail order; each lands the viewer on its image.
         const QString before = app->activeSentence();
@@ -398,6 +441,16 @@ private slots:
         QVERIFY(app->error().contains(QStringLiteral("redirect")));
         QCOMPARE(elsewhere.requests.size(), 0);
         endpoint.redirectTo.clear();
+        app->dismissError();
+    }
+
+    // An error inside a 200 stream is the endpoint's message, not "an empty reply".
+    void streamedErrorsAreShown() {
+        endpoint.streamError = QStringLiteral("this model needs credits");
+        app->ask(QStringLiteral("What does midline shift mean?"));
+        QTRY_VERIFY_WITH_TIMEOUT(!app->error().isEmpty(), 20000);
+        QVERIFY2(app->error().contains(QStringLiteral("this model needs credits")), qPrintable(app->error()));
+        endpoint.streamError.clear();
         app->dismissError();
     }
 

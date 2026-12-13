@@ -939,8 +939,16 @@ QVariantList AppController::windowPresets() const {
     if (!s && study_ && !study_->series.isEmpty()) s = &study_->series.first();
     if (s && !s->images.isEmpty())
         for (const WindowPreset& w : s->images.first().windows) {
-            const QString name = w.name.isEmpty() ? tr("Stored %1/%2").arg(w.width).arg(w.center) : w.name;
-            if (names.contains(name, Qt::CaseInsensitive)) continue;
+            // A window the scanner stored is offered unless one with the same values already is;
+            // sharing a preset's name with other values, it is labelled as the file's.
+            const bool same = std::any_of(out.cbegin(), out.cend(), [&w](const QVariant& v) {
+                const QVariantMap m = v.toMap();
+                return qFuzzyCompare(m.value(QStringLiteral("width")).toDouble(), w.width) &&
+                       qFuzzyCompare(1 + m.value(QStringLiteral("level")).toDouble(), 1 + w.center);
+            });
+            if (same) continue;
+            QString name = w.name.isEmpty() ? tr("Stored %1/%2").arg(w.width).arg(w.center) : w.name;
+            if (names.contains(name, Qt::CaseInsensitive)) name = tr("%1 (from the file)").arg(name);
             names << name;
             out << QVariantMap{{QStringLiteral("name"), name},
                                {QStringLiteral("width"), w.width},
