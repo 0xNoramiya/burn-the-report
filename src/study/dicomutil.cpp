@@ -93,7 +93,7 @@ std::optional<int> integer(const gdcm::DataSet& ds, const gdcm::Tag& tag) {
     return std::nullopt;
 }
 
-bool readHeader(const QString& path, Header* h, QString* why) {
+static bool readHeaderUnguarded(const QString& path, Header* h, QString* why) {
     quietGdcm();
     if (!QFileInfo::exists(path)) {
         *why = QCoreApplication::translate("btr::study", "file is missing");
@@ -178,6 +178,17 @@ bool readHeader(const QString& path, Header* h, QString* why) {
                                                                                      : QCoreApplication::translate("btr::study", "Stored %1").arg(i + 1),
                                widths.at(i), centers.at(i)});
     return true;
+}
+
+// GDCM refuses some malformed files by throwing (gdcm_assert throws in every build type); a file must
+// never take the app down.
+bool readHeader(const QString& path, Header* h, QString* why) {
+    try {
+        return readHeaderUnguarded(path, h, why);
+    } catch (...) {
+        *why = QCoreApplication::translate("btr::study", "the file is malformed");
+        return false;
+    }
 }
 
 }  // namespace btr::dicom

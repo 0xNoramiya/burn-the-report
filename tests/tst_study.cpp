@@ -451,9 +451,9 @@ private slots:
     }
 
     void fuzzFindingsAreRefusedQuickly() {
-        // Inputs fuzz/fuzz_dicom found: each made GDCM allocate gigabytes before the check existed.
+        // Inputs fuzz/fuzz_dicom found that each made GDCM allocate gigabytes before the check existed.
         const QDir dir(QStringLiteral(BTR_SOURCE_DIR "/fuzz/corpus/dicom-regressions"));
-        const QStringList files = dir.entryList(QDir::Files);
+        const QStringList files = dir.entryList({QStringLiteral("*-declares-*")}, QDir::Files);
         QVERIFY(files.size() >= 2);
         for (const QString& name : files) {
             QFile f(dir.filePath(name));
@@ -465,6 +465,66 @@ private slots:
             QVERIFY2(!dicom::structureFits(bytes, &why), qPrintable(name));
             QVERIFY(t.elapsed() < 1000);
         }
+    }
+
+    void throwingFileIsRefused() {
+        // fuzz/fuzz_dicom found it: an otherwise well-formed file whose Samples per Pixel is 13. GDCM
+        // asserts on that (an abort in a debug build, an uncaught exception in a release one), which
+        // ended the process. The check refuses it first, and the study skips the file with the reason.
+        QFile f(QStringLiteral(BTR_SOURCE_DIR "/fuzz/corpus/dicom-regressions/image-samples-per-pixel-13.bin"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray bytes = f.readAll().mid(1);  // the first byte is the fuzzer's file-kind selector
+        QString why;
+        QVERIFY(!dicom::structureFits(bytes, &why));
+        QCOMPARE(why, QStringLiteral("damaged DICOM file: Samples per Pixel is 13; DICOM allows 1, 3 or 4"));
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile out(dir.filePath(QStringLiteral("image.dcm")));
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        out.write(bytes);
+        out.close();
+        const Study s = loadStudy(dir.path());
+        QVERIFY(s.series.isEmpty());
+        QCOMPARE(s.skipped.size(), 1);
+        QVERIFY2(s.skipped.first().reason.contains(QLatin1String("Samples per Pixel is 13")), qPrintable(s.skipped.first().reason));
+    }
+
+    void unknownVrsAreReadAsGdcmReadsThem() {
+        // GDCM reads a printable VR it does not know as UN: two reserved bytes, then a 32-bit length.
+        // Explicit VR little endian: Specific Character Set, then Instance Number with the VR "HS".
+        auto dataSet = [](quint32 length, int valueBytes) {
+            QByteArray d(128, '\0');
+            d.append("DICM");
+            auto put16 = [&](quint16 v) { d.append(char(v & 0xFF)).append(char(v >> 8)); };
+            put16(0x0002), put16(0x0010), d.append("UI"), put16(20), d.append("1.2.840.10008.1.2.1", 20);
+            put16(0x0008), put16(0x0005), d.append("CS"), put16(10), d.append("ISO_IR 100");
+            put16(0x0020), put16(0x0013), d.append("HS"), put16(0);
+            put16(quint16(length & 0xFFFF)), put16(quint16(length >> 16));
+            d.append(QByteArray(valueBytes, '1'));
+            return d;
+        };
+        QString why;
+        QVERIFY2(dicom::structureFits(dataSet(4, 4), &why), qPrintable(why));
+        QVERIFY(!dicom::structureFits(dataSet(0xFFFE3931u, 4), &why));
+        QVERIFY2(why.contains(QLatin1String("(0020,0013)")), qPrintable(why));
+    }
+
+    void samplesPerPixelIsChecked_data() {
+        QTest::addColumn<int>("samples");
+        QTest::addColumn<bool>("fits");
+        for (int v : {0, 2, 5, 13, 65535}) QTest::addRow("%d", v) << v << false;
+        for (int v : {1, 3, 4}) QTest::addRow("%d", v) << v << true;
+    }
+
+    void samplesPerPixelIsChecked() {
+        // A raw explicit-VR little-endian data set: Samples per Pixel, then a short Rows.
+        QFETCH(int, samples);
+        QFETCH(bool, fits);
+        QByteArray d;
+        auto put16 = [&](quint16 v) { d.append(char(v & 0xFF)).append(char(v >> 8)); };
+        put16(0x0028), put16(0x0002), d.append("US"), put16(2), put16(quint16(samples));
+        put16(0x0028), put16(0x0010), d.append("US"), put16(2), put16(16);
+        QCOMPARE(dicom::structureFits(d), fits);
     }
 
     void cleanupTestCase() {

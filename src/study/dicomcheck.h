@@ -4,7 +4,7 @@
 // This walks the data set the way a reader would (elements, sequences, items, encapsulated
 // fragments) and refuses the file when any declared length runs past the end of what contains it,
 // when sequences nest deeper than any real file does, or when a deflated data set inflates past a
-// bound. It reads no values.
+// bound. It reads one value, Samples per Pixel, which GDCM asserts on.
 #pragma once
 
 #include <QByteArrayView>

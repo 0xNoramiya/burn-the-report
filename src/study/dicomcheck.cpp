@@ -21,6 +21,22 @@ bool isLongVr(const char* vr) {
 
 bool isVrLetters(const uchar* p) { return p[0] >= 'A' && p[0] <= 'Z' && p[1] >= 'A' && p[1] <= 'Z'; }
 
+/// The VRs GDCM knows (gdcmVR.cxx, VRStrings).
+bool isKnownVr(const char* vr) {
+    static const char* known[] = {"AE", "AS", "AT", "CS", "DA", "DS", "DT", "FD", "FL", "IS", "LO", "LT",
+                                  "OB", "OF", "OW", "PN", "SH", "SL", "SQ", "SS", "ST", "TM", "UI", "UL",
+                                  "UN", "US", "UT", "OD", "OL", "UC", "UR", "OV", "SV", "UV"};
+    for (const char* k : known)
+        if (vr[0] == k[0] && vr[1] == k[1]) return true;
+    return false;
+}
+
+/// Read the way GDCM reads it (VR::GetVRTypeFromFile): a printable pair is a VR, and one GDCM does not
+/// know is UN, with two reserved bytes and a 32-bit length. Reading "HS" with a 16-bit length, as a
+/// short VR, let a 20 KB DICOMDIR declare 4 GB that GDCM then allocated (found by fuzz/fuzz_dicom).
+bool isVrPrintable(const uchar* p) { return p[0] >= ' ' && p[0] <= '~' && p[1] >= ' ' && p[1] <= '~'; }
+bool hasLongLength(const char* vr) { return isLongVr(vr) || !isKnownVr(vr); }
+
 class Walker {
 public:
     Walker(const uchar* d, bool explicitVr, bool big, QString* why) : d_(d), explicit_(explicitVr), big_(big), why_(why) {}
@@ -43,10 +59,10 @@ public:
             quint32 length = 0;
             qsizetype header = 8;
             char vr[2] = {0, 0};
-            if (explicit_ && isVrLetters(d_ + pos + 4)) {
+            if (explicit_ && isVrPrintable(d_ + pos + 4)) {
                 vr[0] = char(d_[pos + 4]);
                 vr[1] = char(d_[pos + 5]);
-                if (isLongVr(vr)) {
+                if (hasLongLength(vr)) {
                     if (end - pos < 12) return fail(QCoreApplication::translate("btr::study", "an element header is cut off at byte %1").arg(pos));
                     length = u32(pos + 8);
                     header = 12;
@@ -75,6 +91,14 @@ public:
                                 .arg(length)
                                 .arg(end - pos));
             const qsizetype valueEnd = pos + qsizetype(length);
+            // The one value checked: GDCM asserts on a Samples per Pixel other than 1, 3 or 4 (an abort in
+            // a debug build, an exception in a release one; found by fuzz/fuzz_dicom). Icon images in
+            // sequences have one too, so it is checked at every depth.
+            if (group == 0x0028 && element == 0x0002 && length == 2) {
+                const quint16 samples = u16(pos);
+                if (samples != 1 && samples != 3 && samples != 4)
+                    return fail(QCoreApplication::translate("btr::study", "Samples per Pixel is %1; DICOM allows 1, 3 or 4").arg(samples));
+            }
             // A defined-length sequence: SQ, or in implicit VR anything whose value starts with an item.
             const bool looksLikeItems = !explicit_ && length >= 8 && u16(pos) == 0xFFFE && u16(pos + 2) == 0xE000;
             if (sq || looksLikeItems) {
@@ -210,14 +234,14 @@ bool walk(QByteArrayView file, QString* why) {
         pos = 132;
         while (n - pos >= 8 && le16(d + pos) == 0x0002) {
             const quint16 element = le16(d + pos + 2);
-            if (!isVrLetters(d + pos + 4)) {
+            if (!isVrPrintable(d + pos + 4)) {
                 if (why) *why = QCoreApplication::translate("btr::study", "the file meta information is not explicit VR");
                 return false;
             }
             const char vr[2] = {char(d[pos + 4]), char(d[pos + 5])};
             qsizetype header = 8;
             quint32 length = le16(d + pos + 6);
-            if (isLongVr(vr)) {
+            if (hasLongLength(vr)) {
                 if (n - pos < 12) break;
                 length = le32(d + pos + 8);
                 header = 12;

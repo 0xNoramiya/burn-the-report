@@ -105,7 +105,7 @@ double dot(const QVector3D& a, const QVector3D& b) { return double(a.x()) * b.x(
 
 }  // namespace
 
-QStringList dicomdirFiles(const QString& dicomdirPath, QString* error) {
+static QStringList dicomdirFilesUnguarded(const QString& dicomdirPath, QString* error) {
     dicom::quietGdcm();
     QString structure;
     if (!dicom::structureFitsFile(dicomdirPath, &structure)) {
@@ -145,6 +145,16 @@ QStringList dicomdirFiles(const QString& dicomdirPath, QString* error) {
         out.append(path.isEmpty() ? base.filePath(parts.join(QLatin1Char('/'))) : path);
     }
     return out;
+}
+
+// GDCM refuses some malformed files by throwing; a DICOMDIR must never take the app down.
+QStringList dicomdirFiles(const QString& dicomdirPath, QString* error) {
+    try {
+        return dicomdirFilesUnguarded(dicomdirPath, error);
+    } catch (...) {
+        if (error) *error = QCoreApplication::translate("btr::study", "the DICOMDIR is malformed");
+        return {};
+    }
 }
 
 void sortImages(QList<Image>& images) {
