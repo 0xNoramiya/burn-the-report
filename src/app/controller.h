@@ -5,6 +5,7 @@
 
 #include <QtQml/qqmlregistration.h>
 #include <QElapsedTimer>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QObject>
@@ -151,7 +152,8 @@ public:
     [[nodiscard]] QVariantMap verdicts() const { return verdicts_; }
     [[nodiscard]] int verified() const { return assessment_.summary.verified; }
     [[nodiscard]] int failed() const { return assessment_.summary.failed; }
-    [[nodiscard]] int unmapped() const { return hasCards() ? assessment_.summary.unmapped : 0; }
+    /// Coverage is a property of a whole reply: counted once the stream has ended.
+    [[nodiscard]] int unmapped() const { return hasCards() && !streaming_ ? assessment_.summary.unmapped : 0; }
     [[nodiscard]] int checking() const;
     [[nodiscard]] QString guardText() const;
     [[nodiscard]] QVariantList problems() const;
@@ -255,6 +257,8 @@ signals:
     void noticeChanged();
     /// A card was activated: the report pane pulses the sentence, the viewer animates.
     void cardActivated(const QString& statementId, const QString& sentenceId);
+    /// After a follow-up: the card to bring into view (the first it broke, else the first it added).
+    void focusRequested(const QString& statementId);
     /// The stream ended and the final guard pass ran.
     void settled();
     void exported(const QString& path);
@@ -327,6 +331,8 @@ private:
     QElapsedTimer streamClock_;
 
     cards::Assessment assessment_;
+    QHash<QString, QString> beforeStream_;  // statement -> what it showed, when the stream began
+    QHash<QString, QString> cardSnapshot() const;
     QVariantMap verdicts_;
     QVariantList blocked_;
     QString audience_ = QStringLiteral("clinician"), lang_ = QStringLiteral("en");

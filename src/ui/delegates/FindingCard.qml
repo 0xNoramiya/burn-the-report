@@ -44,7 +44,7 @@ CardFrame {
                 border.width: 1
                 border.color: card.reviewed ? Look.verified : Look.borderStrong
                 visible: !card.failed && card.status === "verified"
-                CheckGlyph { anchors.centerIn: parent; color: card.reviewed ? Look.accentText : Look.textTertiary }
+                CheckGlyph { anchors.centerIn: parent; visible: card.reviewed; color: Look.accentText }
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -71,8 +71,9 @@ CardFrame {
                 text: card.hasCitation ? "Se " + props.series + " · Im " + props.image
                       : card.pin ? qsTr("Located by you: Se %1 · Im %2").arg(card.pin.series).arg(card.pin.image)
                       : qsTr("Location not specified")
-                tone: card.hasCitation ? Look.accent : card.pin ? Look.verified : Look.textTertiary
-                filled: card.hasCitation
+                // A failed card's image is not trusted: shown, but not as a link.
+                tone: card.failed ? Look.textTertiary : card.hasCitation ? Look.accent : card.pin ? Look.verified : Look.textTertiary
+                filled: card.hasCitation && !card.failed
                 font.family: card.hasCitation ? Look.mono : ""
             }
             Pill { visible: (props.window ?? "") !== ""; text: props.window ?? ""; tone: Look.textSecondary }

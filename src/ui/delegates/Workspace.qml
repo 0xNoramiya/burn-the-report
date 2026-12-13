@@ -69,6 +69,23 @@ Item {
                 anchors.fill: parent
                 contentWidth: availableWidth
                 clip: true
+                NumberAnimation {
+                    id: scrollAnim
+                    target: scroller.contentItem
+                    property: "contentY"
+                    duration: 420
+                    easing.type: Easing.OutCubic
+                }
+                Connections {
+                    target: Ui
+                    function onReveal(item) {
+                        const flick = scroller.contentItem
+                        const y = item.mapToItem(flick.contentItem, 0, 0).y
+                        const maxY = Math.max(0, flick.contentHeight - flick.height)
+                        scrollAnim.to = Math.max(0, Math.min(maxY, y - 60))
+                        scrollAnim.restart()
+                    }
+                }
                 ColumnLayout {
                     width: scroller.availableWidth
                     spacing: 18
@@ -90,6 +107,29 @@ Item {
                             Layout.fillWidth: true
                             Layout.leftMargin: 14
                             Layout.rightMargin: 14
+                        }
+                    }
+                    // Patient view: the closing line is the app's, from the language pack, never the model's.
+                    Rectangle {
+                        objectName: "patientFooter"
+                        visible: App.audience === "patient" && App.hasCards
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 14
+                        Layout.rightMargin: 14
+                        implicitHeight: footerText.implicitHeight + 20
+                        radius: Look.radius
+                        color: Look.sunk
+                        border.width: 1
+                        border.color: Look.border
+                        Text {
+                            id: footerText
+                            x: 12; y: 10
+                            width: parent.width - 24
+                            text: App.closingLine + " " + qsTr("These cards restate the radiologist's report in plain words; they are not a new reading of the images.")
+                            color: Look.text
+                            font.pixelSize: Look.fontBody
+                            wrapMode: Text.Wrap
+                            lineHeight: 1.2
                         }
                     }
                     RailEmpty {

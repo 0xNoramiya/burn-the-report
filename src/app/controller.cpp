@@ -576,6 +576,7 @@ void AppController::startRequest(const QJsonArray& messages, Kind kind, const QS
     emit programChanged();
     emit responseChanged();
     emit streamingChanged();
+    beforeStream_ = cardSnapshot();
     client_.setEndpoint(settings_->endpoint());
     client_.setRecordDir(settings_->record() ? recordingsDir() : QString());
     streamClock_.start();
@@ -592,6 +593,7 @@ void AppController::startReplay(const llm::Recording& rec, Kind kind) {
     emit responseChanged();
     emit streamingChanged();
     setBusy(kind == Kind::First ? tr("Reading the report") : tr("Answering"));
+    beforeStream_ = cardSnapshot();
     replayer_ = std::make_unique<llm::Replayer>(rec);
     connect(replayer_.get(), &llm::Replayer::delta, this, &AppController::onDelta);
     connect(replayer_.get(), &llm::Replayer::finished, this,
@@ -647,6 +649,20 @@ void AppController::onFinished(qint64 firstMs, qint64 totalMs) {
         clinicianProgram_ = program_;
     runGuard(true);
     logGuard(firstMs, totalMs);
+    if (kind != Kind::First) {
+        // What the follow-up changed, in the order the workspace shows it: a card it broke first.
+        QString firstChanged, firstFailed;
+        const QHash<QString, QString> now = cardSnapshot();
+        for (const cards::Assessed& a : std::as_const(assessment_.cards)) {
+            if (a.partial) continue;
+            const QString before = beforeStream_.value(a.statementId);
+            if (!before.isEmpty() && before == now.value(a.statementId)) continue;
+            if (firstChanged.isEmpty()) firstChanged = a.statementId;
+            if (!a.verdict.passed && firstFailed.isEmpty()) firstFailed = a.statementId;
+        }
+        const QString focus = firstFailed.isEmpty() ? firstChanged : firstFailed;
+        if (!focus.isEmpty()) emit focusRequested(focus);
+    }
     // Roll the finished reply into the program: the next follow-up patches this.
     previousProgram_ = program_;
     response_.clear();
@@ -817,8 +833,17 @@ int AppController::checking() const {
 
 QString AppController::guardText() const {
     if (!hasCards()) return streaming_ ? tr("Checking cards as they arrive") : tr("No cards yet");
-    return tr("%n cards verified", "", verified()) + QStringLiteral(" · ") + tr("%n failed", "", failed()) +
-           QStringLiteral(" · ") + tr("%n unmapped sentences", "", unmapped());
+    const QString cards = tr("%n cards verified", "", verified()) + QStringLiteral(" · ") + tr("%n failed", "", failed());
+    if (streaming_) return cards + QStringLiteral(" · ") + tr("coverage at the end");
+    return cards + QStringLiteral(" · ") + tr("%n unmapped sentences", "", unmapped());
+}
+
+QHash<QString, QString> AppController::cardSnapshot() const {
+    QHash<QString, QString> out;
+    for (const cards::Assessed& a : assessment_.cards)
+        out.insert(a.statementId, (a.verdict.passed ? QStringLiteral("1") : QStringLiteral("0")) + a.card.title +
+                                      QChar(0x1f) + a.card.quote + QChar(0x1f) + a.card.otherText.join(QChar(0x1f)));
+    return out;
 }
 
 QStringList AppController::unmappedSentences() const {

@@ -161,6 +161,7 @@ int runCapture(QQuickWindow* window, AppController* app, const CaptureOptions& o
     for (const QString& stale : dir.entryList({QStringLiteral("frame-*.png")}, QDir::Files)) dir.remove(stale);
 
     QObject* renderer = window->findChild<QObject*>(QStringLiteral("renderer"));
+    window->requestActivate();  // window shortcuts need the active window
     auto* clock = new VirtualClock;
     clock->install();
     clock->begin();

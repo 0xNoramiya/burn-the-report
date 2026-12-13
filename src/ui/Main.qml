@@ -144,6 +144,7 @@ ApplicationWindow {
                 isStreaming: App.streaming
                 toolProvider: App.tools
                 onAction: event => App.handleAction(event)
+                onRendered: if (Ui.focusStatement !== "") Qt.callLater(() => Ui.focusSerial++)
                 Component.onCompleted: App.renderer = renderer
             }
         }
@@ -160,6 +161,12 @@ ApplicationWindow {
         target: App
         function onNoticeChanged() { if (App.notice !== "") toast.show(App.notice) }
         function onExported(path) { toast.show(qsTr("Saved %1").arg(path)) }
+        // The card may not exist until the renderer's next pass: asked again after each render
+        // until a card takes it.
+        function onFocusRequested(statementId) {
+            Ui.focusStatement = statementId
+            Ui.focusSerial++
+        }
         function onCardActivated(statementId, sentenceId) {
             Ui.pulseSentence = sentenceId
             Ui.pulseSerial++

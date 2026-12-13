@@ -41,6 +41,33 @@ Rectangle {
         NumberAnimation { target: slide; property: "y"; to: 0; duration: Look.medium; easing.type: Easing.OutCubic }
     }
 
+    // Brought into view after a follow-up changed it.
+    Rectangle {
+        id: flash
+        anchors.fill: parent
+        radius: parent.radius
+        color: "transparent"
+        border.width: 2
+        border.color: frame.failed ? Look.failed : Look.accent
+        opacity: 0
+        SequentialAnimation {
+            id: flashAnim
+            NumberAnimation { target: flash; property: "opacity"; to: 1; duration: 160 }
+            PauseAnimation { duration: 500 }
+            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 900; easing.type: Easing.OutCubic }
+        }
+    }
+    Connections {
+        target: Ui
+        function onFocusSerialChanged() {
+            if (Ui.focusStatement !== "" && Ui.focusStatement === frame.statementId) {
+                Ui.focusStatement = ""
+                // After this frame's layout, so the card's position is final.
+                Qt.callLater(() => Ui.reveal(frame))
+                flashAnim.restart()
+            }
+        }
+    }
     MouseArea {
         id: mouse
         anchors.fill: parent

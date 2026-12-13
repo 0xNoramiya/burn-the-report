@@ -1,0 +1,73 @@
+{
+  "comment": "The 60-second demo. Render with: burn-the-report --capture DIR --fps 60 --script demo/video/script.json; see docs/VIDEO.md",
+  "width": 1920,
+  "height": 1080,
+  "durationMs": 60000,
+  "steps": [
+    {
+      "at": 1800,
+      "hover": "tryDemo"
+    },
+    {
+      "at": 2600,
+      "click": "tryDemo"
+    },
+    {
+      "at": 9000,
+      "click": "confirmRedaction"
+    },
+    {
+      "at": 13600,
+      "click": "sendButton"
+    },
+    {
+      "at": 21500,
+      "click": "findingCard_f1"
+    },
+    {
+      "at": 24500,
+      "wheel": "studyViewport",
+      "steps": 2
+    },
+    {
+      "at": 25500,
+      "wheel": "studyViewport",
+      "steps": -2
+    },
+    {
+      "at": 28000,
+      "key": "/"
+    },
+    {
+      "at": 28400,
+      "type": "Show me the calvarial fracture on the bone windows"
+    },
+    {
+      "at": 32700,
+      "key": "Return"
+    },
+    {
+      "at": 37000,
+      "click": "guardChip"
+    },
+    {
+      "at": 40200,
+      "key": "Escape"
+    },
+    {
+      "at": 40400,
+      "hover": "studyViewport"
+    },
+    {
+      "at": 41000,
+      "key": "P"
+    },
+    {
+      "at": 51500,
+      "call": "exportSummary",
+      "args": [
+        "/tmp/burn-the-report-demo-summary.pdf"
+      ]
+    }
+  ]
+}
