@@ -111,7 +111,9 @@ tests.
   Patient), the value under the pointer and a ruler that measures in millimetres from Pixel Spacing.
 - `burn-the-report --bench` scrolls 512² and 1024² synthetic series one image per frame for 600 frames.
   On Mesa llvmpipe (software OpenGL, no GPU) under Xvfb it measured 90.4 fps at 512² (p95 12.0 ms) and
-  81.5 fps at 1024² (p95 13.5 ms), with no frame over 25 ms; the bench fails under 55 fps.
+  81.5 fps at 1024² (p95 13.5 ms), with no frame over 25 ms; the bench fails under 55 fps. On GitHub's
+  ubuntu-24.04 runner, also llvmpipe, CI measured 70.3 fps at 512² (p95 19.4 ms) and 66.9 fps at 1024²
+  (p95 16.1 ms), again with no frame over 25 ms.
 
 ## Why GDCM
 
