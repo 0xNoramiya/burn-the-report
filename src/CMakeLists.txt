@@ -19,7 +19,8 @@ if(BTR_WITH_DICOM)
     study/seriesindex.h study/seriesindex.cpp
     study/writer.h study/writer.cpp
     study/phantom.h study/phantom.cpp
-    imaging/decode.h imaging/decode.cpp)
+    imaging/decode.h imaging/decode.cpp
+    imaging/presets.h imaging/presets.cpp)
   target_link_libraries(btr_dicom PUBLIC btr_core Qt6::Gui PRIVATE Qt6::CorePrivate btr_gdcm)
   btr_warnings(btr_dicom)
 endif()
@@ -35,7 +36,6 @@ if(BTR_BUILD_APP)
 
   # btr_openui: the domain library, the guard over parsed programs, the shared session.
   qt_add_library(btr_openui STATIC
-    openui/presets.h openui/presets.cpp
     openui/library.h openui/library.cpp
     openui/cards.h openui/cards.cpp
     openui/session.h openui/session.cpp)
@@ -44,8 +44,47 @@ if(BTR_BUILD_APP)
   if(EXISTS ${CMAKE_SOURCE_DIR}/demo/phantom/stream.jsonl)
     list(APPEND btr_demo_files stream.jsonl)
   endif()
+  file(GLOB btr_demo_followups RELATIVE ${CMAKE_SOURCE_DIR}/demo/phantom ${CMAKE_SOURCE_DIR}/demo/phantom/followups/*.jsonl)
+  list(APPEND btr_demo_files ${btr_demo_followups})
   list(TRANSFORM btr_demo_files PREPEND ${CMAKE_SOURCE_DIR}/demo/phantom/)
   qt_add_resources(btr_openui "btr_demo" PREFIX "/btr/demo" BASE ${CMAKE_SOURCE_DIR}/demo/phantom
     FILES ${btr_demo_files})
   btr_warnings(btr_openui)
+endif()
+
+if(BTR_BUILD_APP)
+  # btr_ingest: report text from paste, .txt, PDF (text layer, then OCR) and photos (Tesseract).
+  qt_add_library(btr_ingest STATIC report/ingest.h report/ingest.cpp)
+  target_link_libraries(btr_ingest PUBLIC btr_core Qt6::Gui Qt6::Pdf)
+  btr_warnings(btr_ingest)
+
+  # btr_export: the PDF summary.
+  qt_add_library(btr_export STATIC export/summary.h export/summary.cpp)
+  target_link_libraries(btr_export PUBLIC btr_core Qt6::Gui)
+  btr_warnings(btr_export)
+
+  # btr_viewer: the BurnTheReport.Viewer QML module. Slices as float textures, windowed in the
+  # fragment shader; the slice cache; the image provider for thumbnails.
+  qt_add_library(btr_viewer STATIC)
+  qt_add_qml_module(btr_viewer
+    URI BurnTheReport.Viewer
+    VERSION 1.0
+    OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml/BurnTheReport/Viewer
+    SOURCES
+      viewer/slicesource.h viewer/slicesource.cpp
+      viewer/slicepane.h viewer/slicepane.cpp
+      viewer/studyviewport.h viewer/studyviewport.cpp
+      viewer/orientation.h viewer/orientation.cpp
+      viewer/thumbnails.h viewer/thumbnails.cpp)
+  qt_add_shaders(btr_viewer "btr_viewer_shaders"
+    BATCHABLE
+    PREFIX "/qt/qml/BurnTheReport/Viewer"
+    BASE viewer
+    FILES viewer/shaders/slice.vert viewer/shaders/slice.frag)
+  # The generated type registrations include the headers by file name.
+  target_include_directories(btr_viewer PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer)
+  target_link_libraries(btr_viewer PUBLIC btr_dicom Qt6::Quick Qt6::Concurrent PRIVATE Qt6::GuiPrivate)
+  btr_warnings(btr_viewer)
+
+  add_subdirectory(ui)
 endif()

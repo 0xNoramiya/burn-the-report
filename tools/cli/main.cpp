@@ -5,8 +5,12 @@
 //   btr-cli payload [REPORT] [--study DIR] the request body, exactly as sent
 //   btr-cli stream  [REPORT] [--study DIR] --record DIR
 //                                          one live request; the reply streams to stdout
-//   btr-cli check   STREAM [REPORT] [--study DIR] [--json]
-//                                          the guard's verdict on a recorded reply
+//   btr-cli check   STREAM [REPORT] [--study DIR] [--json] [--after FIRST] [--audience patient]
+//                                          the guard's verdict on a recorded reply; with --after, on a
+//                                          follow-up merged into the workspace FIRST built
+//   btr-cli followup FIRST QUESTION [--audience A] --record DIR
+//                                          one live follow-up, asked of the workspace FIRST built,
+//                                          exactly as the app asks it
 //
 // Without REPORT and --study, the bundled demo (the phantom and its fictional report) is used.
 // The endpoint comes from OPENUI_BASE_URL, OPENUI_MODEL and OPENUI_API_KEY (or OPENUI_API_KEY_FILE,
@@ -57,7 +61,11 @@ int main(int argc, char** argv) {
     const QCommandLineOption recordOpt(QStringLiteral("record"), QStringLiteral("Where stream saves the .jsonl"),
                                        QStringLiteral("dir"));
     const QCommandLineOption jsonOpt(QStringLiteral("json"), QStringLiteral("check: print JSON"));
-    p.addOptions({studyOpt, recordOpt, jsonOpt});
+    const QCommandLineOption afterOpt(QStringLiteral("after"), QStringLiteral("check: the first reply this follow-up builds on"),
+                                      QStringLiteral("stream"));
+    const QCommandLineOption audienceOpt(QStringLiteral("audience"), QStringLiteral("clinician or patient"),
+                                         QStringLiteral("audience"), QStringLiteral("clinician"));
+    p.addOptions({studyOpt, recordOpt, jsonOpt, afterOpt, audienceOpt});
     p.process(app);
     const QStringList args = p.positionalArguments();
     if (args.isEmpty()) p.showHelp(2);
@@ -71,7 +79,7 @@ int main(int argc, char** argv) {
     }
 
     // The report and the study.
-    const int reportArg = command == QLatin1String("check") ? 2 : 1;
+    const int reportArg = command == QLatin1String("check") ? 2 : command == QLatin1String("followup") ? 3 : 1;
     QString reportText, studyDir;
     if (args.size() > reportArg) {
         QFile f(args.at(reportArg));
@@ -106,7 +114,28 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-    if (command == QLatin1String("stream")) {
+    // The workspace a first reply built, as the app keeps it for follow-ups.
+    auto firstProgram = [&](const QString& path, QString* program) -> bool {
+        btr::llm::Recording first;
+        QString why;
+        if (!btr::llm::Recording::load(path, &first, &why)) return fail(path + QStringLiteral(": ") + why) == 0;
+        *program = session.check(*library, session.baseProgram(), first.text(), true).program;
+        return true;
+    };
+    const bool patient = p.value(audienceOpt) == QLatin1String("patient");
+
+    QJsonArray request = messages;
+    if (command == QLatin1String("followup")) {
+        if (args.size() < 3) return fail(QStringLiteral("followup needs FIRST and QUESTION"));
+        QString program;
+        if (!firstProgram(args.at(1), &program)) return 1;
+        request = btr::llm::messages(btr::systemPrompt(*library), session.reportMessage(),
+                                     {btr::llm::Turn{QStringLiteral("assistant"), program},
+                                      btr::llm::Turn{QStringLiteral("user"),
+                                                     btr::llm::followUpMessage(args.at(2), p.value(audienceOpt), QStringLiteral("en"))}});
+    }
+
+    if (command == QLatin1String("stream") || command == QLatin1String("followup")) {
         if (endpoint.apiKey.isEmpty() && !endpoint.isLocal()) return fail(QStringLiteral("set OPENUI_API_KEY"));
         btr::llm::Client client;
         client.setEndpoint(endpoint);
@@ -124,7 +153,7 @@ int main(int argc, char** argv) {
             code = fail(m);
             app.quit();
         });
-        client.send(messages);
+        client.send(request);
         app.exec();
         return code;
     }
@@ -134,7 +163,9 @@ int main(int argc, char** argv) {
         btr::llm::Recording rec;
         QString error;
         if (!btr::llm::Recording::load(args.at(1), &rec, &error)) return fail(args.at(1) + QStringLiteral(": ") + error);
-        const btr::Session::Checked c = session.check(*library, session.baseProgram(), rec.text(), true);
+        QString previous = session.baseProgram();
+        if (p.isSet(afterOpt) && !firstProgram(p.value(afterOpt), &previous)) return 1;
+        const btr::Session::Checked c = session.check(*library, previous, rec.text(), true, patient, &pack);
         const btr::guard::Summary& s = c.assessment.summary;
         if (p.isSet(jsonOpt)) {
             QJsonArray cards;

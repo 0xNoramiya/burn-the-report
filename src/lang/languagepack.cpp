@@ -103,6 +103,8 @@ LanguagePack LanguagePack::fromJson(const QByteArray& json, QString* error) {
     p.months = list(o.value("months"));
     p.locationNotSpecified =
         o.value("ui").toObject().value("locationNotSpecified").toString(QStringLiteral("Location not specified"));
+    p.exportLabels = o.value("export").toObject();
+    p.ocrLanguage = o.value("ocr").toString();
     return p;
 }
 

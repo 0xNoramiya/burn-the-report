@@ -57,5 +57,16 @@
   "months": ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec"],
   "ui": {
     "locationNotSpecified": "Location not specified"
+  },
+  "ocr": "eng",
+  "export": {
+    "title": "Your report, in plain language",
+    "impression": "The main points",
+    "findings": "What the report describes",
+    "negatives": "What the report says is not there",
+    "recommendations": "What the report recommends",
+    "other": "Other statements",
+    "sentence": "Sentence",
+    "page": "Page %1 of %2"
   }
 }

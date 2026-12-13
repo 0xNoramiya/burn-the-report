@@ -3,6 +3,7 @@
 #pragma once
 
 #include <QHash>
+#include <QJsonObject>
 #include <QList>
 #include <QRegularExpression>
 #include <QSet>
@@ -35,6 +36,8 @@ struct LanguagePack {
     QHash<QString, QStringList> identifiers;  // name, honorifics, mrn, accession, ... (see en.json)
     QStringList months;
     QString locationNotSpecified;
+    QJsonObject exportLabels;  // headings of a patient export in this language (see en.json "export")
+    QString ocrLanguage;       // Tesseract's code for this language
 
     [[nodiscard]] bool isValid() const { return !lang.isEmpty(); }
 

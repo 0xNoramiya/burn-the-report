@@ -168,20 +168,56 @@ private slots:
         QCOMPARE(s.check(*library, s.baseProgram(), missing, false).assessment.summary.failed, 0);
     }
 
-    void recordedDemoStreamPasses() {
+    // Golden replays: the demo's recorded replies, live from a model, and exactly what the guard
+    // says about each. The first reply, then every follow-up merged into the workspace it built.
+    void goldenReplays_data() {
+        QTest::addColumn<QString>("followUp");
+        QTest::addColumn<bool>("patient");
+        QTest::addColumn<QStringList>("expected");
+        QTest::addColumn<int>("verified");
+        QTest::addColumn<int>("failed");
+        QTest::addColumn<int>("unmapped");
+        const QString notNegated = QStringLiteral("n4:polarity.not-negated");  // "COMPARISON: None." as a negative
+        QTest::newRow("first reply") << QString() << false << QStringList{notNegated} << 21 << 1 << 0;
+        QTest::newRow("patient view") << QStringLiteral("patient-view") << true
+                                      << QStringList{QStringLiteral("r1:anchor.not-substring"), notNegated} << 20 << 2 << 1;
+        QTest::newRow("explain a term") << QStringLiteral("explain-subdural-hematoma") << false << QStringList{notNegated}
+                                        << 22 << 1 << 0;
+        QTest::newRow("explain a negative") << QStringLiteral("explain-midline-shift") << false << QStringList{notNegated}
+                                            << 22 << 1 << 0;
+        QTest::newRow("negation trap") << QStringLiteral("negation-trap") << false
+                                       << QStringList{QStringLiteral("f_fracture:polarity.negated-quote"),
+                                                      QStringLiteral("f_fracture:polarity.flipped"), notNegated}
+                                       << 22 << 2 << 0;
+        QTest::newRow("impression only") << QStringLiteral("impression-only") << false
+                                         << QStringList{QStringLiteral("i1:polarity.negative-not-shown"),
+                                                        QStringLiteral("i2:polarity.negative-not-shown")}
+                                         << 1 << 2 << 10;
+    }
+    void goldenReplays() {
+        QFETCH(QString, followUp);
+        QFETCH(bool, patient);
+        QFETCH(QStringList, expected);
         QString error;
         const Demo demo = prepareDemo(&error);
         QVERIFY2(error.isEmpty(), qPrintable(error));
-        llm::Recording rec;
-        QVERIFY2(llm::Recording::load(demo.streamPath, &rec, &error), qPrintable(error));
         const LanguagePack& en = PackRegistry::english();
         Session s(en, Report::parse(demo.reportText, en), loadStudy(demo.studyDir));
-        const Session::Checked c = s.check(*library, s.baseProgram(), rec.text(), true);
+        llm::Recording first;
+        QVERIFY2(llm::Recording::load(demo.streamPath, &first, &error), qPrintable(error));
+        Session::Checked c = s.check(*library, s.baseProgram(), first.text(), true);
+        if (!followUp.isEmpty()) {
+            llm::Recording rec;
+            const QString path = QStringLiteral(":/btr/demo/followups/%1.jsonl").arg(followUp);
+            QVERIFY2(llm::Recording::load(path, &rec, &error), qPrintable(path + QStringLiteral(": ") + error));
+            c = s.check(*library, c.program, rec.text(), true, patient, &en);
+        }
         QVERIFY2(c.parseErrors.isEmpty(), qPrintable(c.parseErrors.join('\n')));
-        QVERIFY2(codes(c.assessment).isEmpty(), qPrintable(codes(c.assessment).join('\n')));
-        QCOMPARE(c.assessment.summary.failed, 0);
-        QCOMPARE(c.assessment.summary.unmapped, 0);
-        QVERIFY(c.assessment.summary.verified >= 12);
+        QVERIFY(c.hasRoot);
+        QCOMPARE(codes(c.assessment), expected);
+        QTEST(c.assessment.summary.verified, "verified");
+        QTEST(c.assessment.summary.failed, "failed");
+        QTEST(c.assessment.summary.unmapped, "unmapped");
     }
 
     void streamingCardsAreNotCountedYet() {

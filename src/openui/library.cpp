@@ -6,7 +6,7 @@
 #include <QUrl>
 
 #include "openui/qt/library.h"
-#include "presets.h"
+#include "imaging/presets.h"
 #include "study/study.h"
 
 namespace btr::lib {
