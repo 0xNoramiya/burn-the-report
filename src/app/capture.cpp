@@ -2,6 +2,7 @@
 #include "capture.h"
 
 #include <QAnimationDriver>
+#include <QVariantAnimation>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -165,6 +166,15 @@ int runCapture(QQuickWindow* window, AppController* app, const CaptureOptions& o
     auto* clock = new VirtualClock;
     clock->install();
     clock->begin();
+    // Qt's animation timer stops counting while no animation runs; the first one to start after such
+    // a pause took the whole pause as its first step and jumped to its end (the export toast at the
+    // end of the demo never showed). An endless animation that animates nothing keeps it counting.
+    auto* keepAlive = new QVariantAnimation(clock);
+    keepAlive->setStartValue(0);
+    keepAlive->setEndValue(1);
+    keepAlive->setDuration(1000);
+    keepAlive->setLoopCount(-1);
+    keepAlive->start();
     app->setVirtualClock(true);
 
     QJsonArray log;

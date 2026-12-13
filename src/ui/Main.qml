@@ -160,7 +160,6 @@ ApplicationWindow {
     Connections {
         target: App
         function onNoticeChanged() { if (App.notice !== "") toast.show(App.notice) }
-        function onExported(path) { toast.show(qsTr("Saved %1").arg(path)) }
         // The card may not exist until the renderer's next pass: asked again after each render
         // until a card takes it.
         function onFocusRequested(statementId) {
