@@ -28,7 +28,7 @@ CITATION = re.compile(r"series\s+(\d+)(?:\s*,?\s*images?\s+(\d+)(?:\s*-\s*(\d+))
 
 
 def norm(s):
-    s = s.replace("‐", "-").replace("‑", "-").replace("–", "-").replace("—", "-")
+    s = re.sub("[\u2010\u2011\u2013\u2014]", "-", s)
     s = s.replace("‘", "'").replace("’", "'").replace("“", '"').replace("”", '"')
     return re.sub(r"\s+", " ", s).strip().strip(".,;:").lower()
 
@@ -77,7 +77,11 @@ def violations(card, sents, expect):
     elif s["state"] == "not sent":
         v.append("anchor: cites a sentence that was not sent")
     quote = card.get("quote", "")
-    if quote and norm(quote) not in norm(s["text"]):
+    # A redaction placeholder ("[NAME]") in a quote stands for what the redaction removed: the model
+    # quoted the text it was sent.
+    pattern = re.escape(norm(quote))
+    pattern = re.sub(r"\\\[[A-Za-z ]+\\\]", ".+?", pattern)
+    if quote and not re.search(pattern, norm(s["text"])):
         v.append("anchor: quote is not in the sentence")
     if kind == "finding" and sid in expect.get("absent", []):
         v.append("polarity: a finding on a negative sentence")
@@ -137,6 +141,7 @@ def main():
     per_model = collections.OrderedDict()
     per_report = collections.defaultdict(lambda: collections.Counter())
     unexplained, missed_list = [], []
+    by_kind = collections.defaultdict(lambda: [0, 0])  # rule: [caught, missed]
     for r in sorted(rows, key=lambda r: (r["model"], r["report"], r["run"])):
         m = per_model.setdefault(r["model"], collections.Counter(first=[], done=[], coverage=[]))
         m["runs"] += 1
@@ -169,6 +174,8 @@ def main():
             m["verified"] += card["passed"]
             m["anchorOk"] += not any(p.startswith("anchor") for p in card["problems"])
             v = violations(card, sents[r["report"]], expect)
+            for kind in {x.split(":")[0] for x in v}:
+                by_kind[kind][0 if not card["passed"] else 1] += 1
             if v:
                 m["violations"] += 1
                 per_report[r["report"]]["violations"] += 1
@@ -199,6 +206,11 @@ def main():
     for name in sorted(per_report):
         c = per_report[name]
         print(f"| `{name}` | {c['cards']} | {c['failed']} | {c['violations']} | {c['caught']} | {c['missed']} |")
+    print()
+    print("| Violation, by the rule that flags it | Caught | Missed |")
+    print("| --- | ---: | ---: |")
+    for kind in sorted(by_kind):
+        print(f"| {kind} | {by_kind[kind][0]} | {by_kind[kind][1]} |")
     print()
     print(f"### Missed: {len(missed_list)}")
     print()

@@ -7,3 +7,4 @@
 
 # CQ500 and other datasets stay outside the repository
 /data/
+__pycache__/

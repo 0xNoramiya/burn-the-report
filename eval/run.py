@@ -9,6 +9,7 @@ correct sends the one correction the app sends, and its patch is checked on top 
 reply. Nothing here judges a card: eval/score.py does that, from the saved results.
 
     OPENUI_API_KEY=... python3 eval/run.py --models MODEL [MODEL ...] --runs 3
+    python3 eval/run.py --rescore eval/runs/<time>     # the same replies, checked again offline
 
 The key is read from the environment and only passed on to btr-cli's environment. Results go to
 eval/runs/<time>/ (ignored by git): the recordings, and results.jsonl with one line per run.
@@ -71,9 +72,40 @@ def one_run(cli, study, model, report, run, out_dir, timeout):
     return result
 
 
+def recordings_of(rec_dir):
+    """A run's recordings in the order they were made: the reply, then the correction if any.
+    Names are stream-<time>.jsonl, and stream-<time>-<n>.jsonl for a second one in the same second."""
+    def key(p):
+        stem = p.stem[len("stream-"):]
+        parts = stem.split("-")
+        return (parts[0] + parts[1], int(parts[2]) if len(parts) > 2 else 1)
+    return sorted(rec_dir.glob("stream-*.jsonl"), key=key)
+
+
+def rescore(cli, study, out_dir):
+    """Runs the check again on every recorded reply, without the network: the same model output,
+    judged by the guard as it is now. Writes results-rescored.jsonl beside results.jsonl."""
+    rows = [json.loads(l) for l in (out_dir / "results.jsonl").read_text().splitlines() if l.strip()]
+    reports = pathlib.Path(__file__).resolve().parent / "reports"
+    with open(out_dir / "results-rescored.jsonl", "w") as out:
+        for r in rows:
+            if "error" not in r:
+                name = f"{r['model'].replace('/', '_')}__{pathlib.Path(r['report']).stem}__{r['run']}"
+                recs = recordings_of(out_dir / "recordings" / name)
+                report = str(reports / r["report"])
+                _, o, _ = sh([cli, "check", str(recs[0]), report, "--study", study, "--json"], 120)
+                r["first"] = json.loads(o)
+                if "corrected" in r:
+                    _, o, _ = sh([cli, "check", str(recs[1]), report, "--study", study, "--after", str(recs[0]), "--json"], 120)
+                    r["corrected"] = json.loads(o)
+            out.write(json.dumps(r) + "\n")
+    print(f"rescored {len(rows)} runs into {out_dir / 'results-rescored.jsonl'}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--models", nargs="+", required=True)
+    ap.add_argument("--models", nargs="+")
+    ap.add_argument("--rescore", metavar="RUN_DIR", help="check the replies recorded in RUN_DIR again, offline")
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--reports", default=str(ROOT / "eval" / "reports"))
     ap.add_argument("--cli", default=str(ROOT / "build" / "tools" / "cli" / "btr-cli"))
@@ -81,7 +113,9 @@ def main():
     ap.add_argument("--timeout", type=int, default=240, help="seconds per request")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
-    if not os.environ.get("OPENUI_API_KEY") and not os.environ.get("OPENUI_API_KEY_FILE"):
+    if not a.rescore and not a.models:
+        sys.exit("give --models, or --rescore RUN_DIR")
+    if not a.rescore and not os.environ.get("OPENUI_API_KEY") and not os.environ.get("OPENUI_API_KEY_FILE"):
         sys.exit("set OPENUI_API_KEY (or OPENUI_API_KEY_FILE)")
 
     # The synthetic phantom the eval reports describe: btr-cli writes it to the cache on first use.
@@ -93,6 +127,9 @@ def main():
     if not (pathlib.Path(study) / "DICOMDIR").exists():
         sys.exit(f"no phantom study at {study} (set BTR_EVAL_STUDY)")
 
+    if a.rescore:
+        rescore(a.cli, study, pathlib.Path(a.rescore))
+        return
     reports = sorted(pathlib.Path(a.reports).glob("*.txt"))
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M%S")
     out_dir = pathlib.Path(a.out) if a.out else ROOT / "eval" / "runs" / stamp
