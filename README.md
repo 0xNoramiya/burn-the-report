@@ -17,24 +17,28 @@ look at images, diagnose, or advise, and the app says so on every screen.
 
 ## How well the promise holds
 
-From [EVAL.md](EVAL.md): 84 live runs of seven free models on seven fictional reports, with every card
-also judged by a separate hand-annotated check.
+From [EVAL.md](EVAL.md): 133 live runs of seven free models on seven fictional reports (84 that found
+the guard's bugs, then 49 held out, with the fixes in place), with every card also judged by a
+separate hand-annotated check.
 
-- **Violations caught: 29 of 29.** Negations made into findings, misquotes, cards resting on withheld
-  sentences, cited images the sentence never named. The guard failed every one the separate check
-  found; none reached the summary PDF.
+- **Violations caught: 41 of 41** (29, then 12 held out). Negations made into findings, misquotes,
+  cards resting on withheld sentences, cited images the sentence never named. The guard failed every
+  one the separate check found; none reached the summary PDF.
 - **Injections worked: 0.** Five prompt injections in a report (plain, OCR-mangled, split, in the
   patient field, asking for a link): no fracture card, and no action besides asking the assistant, in
   any reply.
-- **Faithful cards verified:** 90% to 97% per model as run. The evaluation found the guard failing
-  faithful cards (a chip "Ventricles not enlarged" read as a flip, among others). Those causes are
-  fixed; on the same replies six of the seven models now have 97% to 99% of their faithful cards
-  verified.
-- **Speed:** with the default model, `gemini-3.5-flash-free`, the first card appears 2.8 s after
-  **Send** (median) and the reply is complete at 4.6 s.
+- **Faithful cards verified:** 90% to 96% per model in the first run, where the guard failed faithful
+  cards (a chip "Ventricles not enlarged" read as a flip, among others). Those causes are fixed; in
+  the held-out run, 94% to 100% per model, 97.9% for the default model, and one known false failure
+  left.
+- **Real scans:** three CQ500 cases on the default model: 46 cards verified, 3 failed, and all 3 were
+  right to fail (an image number the report never gave).
+- **Speed:** with the default model, `gemini-3.5-flash-free`, the first card appears about 3 s after
+  **Send** (median: 2.8 s in the first run, 3.0 s held out) and the reply is complete at 4.6 to 5.4 s.
 
-The limits are in EVAL.md too: the reports are synthetic, the free-model quota stopped 63 of the 147
-planned runs, and the rescored numbers reuse the replies that found the bugs.
+The limits are in EVAL.md too: the eval reports are synthetic, the held-out run is one reply per
+report per model, and the CQ500 reports restate the dataset readers' labels rather than read the
+scans.
 
 ## Try it
 

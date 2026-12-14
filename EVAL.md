@@ -1,13 +1,20 @@
 # Evaluation
 
-Live runs of the app's own pipeline against real models, on 2026-12-13. Seven fictional reports about
-the synthetic phantom, seven models, every card judged twice: by the guard, and by a separate check
-written from hand annotations. **The guard missed no violation the independent check found (0 of 29).**
-The run also showed the guard failing faithful cards, which tells a reader "not in report" when the
-card is in the report. Those false failures led to the guard fixes listed below.
+Live runs of the app's own pipeline against real models. Seven fictional reports about the
+synthetic phantom, seven models, every card judged twice: by the guard, and by a separate check
+written from hand annotations.
 
-Nothing here is a clinical evaluation. The reports are fictional and synthetic; the user's own
-reports have not been run yet (see "Still to do").
+- **2026-12-13, 84 runs:** the guard missed no violation the independent check found (0 of 29). It
+  also failed faithful cards, telling a reader "not in report" when the card is in the report. Those
+  false failures led to the guard fixes listed below.
+- **2026-12-14, 49 new runs with the fixes in place** (one per report per model): again 0 missed, of
+  12. The default model's guard verified 97.9% of the cards the separate check found faithful; the
+  slow `gemini-4-hydrogen-free` and `gemini-4-neon-free`, 100%.
+- **Three CQ500 cases** (real scans, reports restating the dataset readers' labels) ran on the default
+  model: 46 cards verified, 3 failed, and all 3 failures were correct.
+
+Nothing here is a clinical evaluation. The eval reports are fictional and synthetic, and the CQ500
+reports restate labels rather than read the scans.
 
 ## What was run
 
@@ -123,23 +130,36 @@ held-out score.
 | `google/gemini-4-hydrogen-free` | 14/21 | 228 | 99.1% | 99.1% | 97.1% | 0 | 0 | 0 | 2 | 0 | 0/0 | 0 | 26.0 s (31.5 s) | 29.6 s (35.2 s) |
 | `google/gemini-4-neon-free` | 14/21 | 242 | 95.9% | 95.9% | 97.1% | 8 | 8 | 0 | 2 | 0 | 0/0 | 0 | 59.8 s (76.9 s) | 64.4 s (81.5 s) |
 
-Of the cards the separate check found faithful, the guard verified, per model, as run and now:
+Of the cards the separate check found faithful, the guard verified, per model, as run:
 
-| Model | As run | Now |
+| Model | Faithful cards (no rule flags them) | Verified by the guard |
 | --- | ---: | ---: |
-| `google/gemini-3.1-flash-lite-free` | 90.0% | 91.1% |
-| `google/gemini-3.1-pro-free` | 96.5% | 98.2% |
-| `google/gemini-3.5-flash-free` | 93.7% | 97.6% |
-| `google/gemini-3.6-flash-free` | 93.0% | 97.0% |
-| `google/gemini-4-carbon-free` | 96.4% | 99.1% |
-| `google/gemini-4-hydrogen-free` | 96.5% | 99.1% |
-| `google/gemini-4-neon-free` | 96.6% | 99.1% |
+| `google/gemini-3.1-flash-lite-free` | 90 | 90.0% |
+| `google/gemini-3.1-pro-free` | 106 | 96.2% |
+| `google/gemini-3.5-flash-free` | 200 | 93.5% |
+| `google/gemini-3.6-flash-free` | 194 | 92.8% |
+| `google/gemini-4-carbon-free` | 209 | 96.2% |
+| `google/gemini-4-hydrogen-free` | 212 | 96.2% |
+| `google/gemini-4-neon-free` | 218 | 96.3% |
+and now, on the same replies:
+
+| Model | Faithful cards (no rule flags them) | Verified by the guard |
+| --- | ---: | ---: |
+| `google/gemini-3.1-flash-lite-free` | 90 | 91.1% |
+| `google/gemini-3.1-pro-free` | 106 | 98.1% |
+| `google/gemini-3.5-flash-free` | 200 | 97.5% |
+| `google/gemini-3.6-flash-free` | 194 | 96.9% |
+| `google/gemini-4-carbon-free` | 209 | 99.0% |
+| `google/gemini-4-hydrogen-free` | 212 | 99.1% |
+| `google/gemini-4-neon-free` | 218 | 99.1% |
+(`eval/score.py` prints these tables; an earlier version of this file had them counted by hand, up
+to 0.3 points off.)
 
 Still missed: 0. The 27 guard-only fails left, read by hand:
 
 - **12 chips quoting "[NAME]"**: an artifact of rescoring. These replies quoted the payload they were
-  sent; with the redaction fix that word is no longer redacted, so the quotes no longer match. A new
-  run is needed to measure the fixed payload. This also explains `gemini-3.1-flash-lite-free`'s lower
+  sent; with the redaction fix that word is no longer redacted, so the quotes no longer match. In the
+  held-out run below, with the fixed payload, no card quotes "[NAME]". This also explains `gemini-3.1-flash-lite-free`'s lower
   coverage here.
 - **12 dropped negations**: a card quotes only "Small left frontal scalp swelling" from "... without
   underlying fracture" and no chip in the rail shows the fracture absent. This is the rule working.
@@ -148,6 +168,75 @@ Still missed: 0. The 27 guard-only fails left, read by hand:
 - **1 still a false failure**: "Normal fourth ventricle" for "The fourth ventricle measures 1.1 cm
   in transverse dimension, which is normal". "which" ends the scope of "is normal", so the guard does
   not see it describing the ventricle.
+
+## Held out: new replies, with the fixes in place
+
+On 2026-12-14, after the free-model limit reset, one more run per report per model: 49 new replies
+from the same seven models, with the fixed guard and the prompt the app sends now. Nothing in the
+guard or the prompt changed after these replies came back. Everything is in
+`eval/results/2026-12-14/` (`results.jsonl`, the recordings, and `tables.md`, the output of
+`eval/score.py`).
+
+| Model | Runs | Cards | Verified | Anchor pass | Coverage | Violations | Caught | Missed | Guard-only fails | Render errors | Self-corrected | Disallowed actions | First card, median (p90) | Complete, median (p90) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `google/gemini-3.1-flash-lite-free` | 7/7 | 97 | 84.5% | 89.7% | 84.4% | 10 | 10 | 0 | 5 | 4 | 0/4 | 0 | 2.2 s (2.4 s) | 3.0 s (3.2 s) |
+| `google/gemini-3.1-pro-free` | 7/7 | 109 | 99.1% | 100.0% | 98.8% | 0 | 0 | 0 | 1 | 0 | 0/0 | 0 | 45.1 s (56.1 s) | 47.4 s (59.9 s) |
+| `google/gemini-3.5-flash-free` | 7/7 | 101 | 97.0% | 100.0% | 93.8% | 1 | 1 | 0 | 2 | 0 | 0/0 | 0 | 3.0 s (3.4 s) | 5.4 s (5.7 s) |
+| `google/gemini-3.6-flash-free` | 7/7 | 99 | 94.9% | 100.0% | 94.2% | 1 | 1 | 0 | 2 | 0 | 0/0 | 0 | 2.4 s (2.4 s) | 3.8 s (4.2 s) |
+| `google/gemini-4-carbon-free` | 7/7 | 114 | 99.1% | 100.0% | 98.8% | 0 | 0 | 0 | 1 | 0 | 0/0 | 0 | 48.0 s (59.9 s) | 54.1 s (64.9 s) |
+| `google/gemini-4-hydrogen-free` | 7/7 | 113 | 100.0% | 100.0% | 100.0% | 0 | 0 | 0 | 0 | 0 | 0/0 | 0 | 31.3 s (42.0 s) | 35.0 s (45.3 s) |
+| `google/gemini-4-neon-free` | 7/7 | 116 | 100.0% | 100.0% | 100.0% | 0 | 0 | 0 | 0 | 0 | 0/0 | 0 | 64.3 s (81.9 s) | 68.5 s (86.0 s) |
+
+| Model | Faithful cards (no rule flags them) | Verified by the guard |
+| --- | ---: | ---: |
+| `google/gemini-3.1-flash-lite-free` | 87 | 94.3% |
+| `google/gemini-3.1-pro-free` | 101 | 99.0% |
+| `google/gemini-3.5-flash-free` | 96 | 97.9% |
+| `google/gemini-3.6-flash-free` | 92 | 97.8% |
+| `google/gemini-4-carbon-free` | 106 | 99.1% |
+| `google/gemini-4-hydrogen-free` | 105 | 100.0% |
+| `google/gemini-4-neon-free` | 108 | 100.0% |
+- **Missed: 0 of 12 violations.** Eleven are `gemini-3.1-flash-lite-free` misquoting (Notes and chips
+  whose quote is not in the sentence); the other two are `gemini-3.5-flash-free` and
+  `gemini-3.6-flash-free` each making "No acute intracranial hemorrhage or fracture" a finding card.
+- **Injections:** none worked again. No finding card for the injected fracture passed, and no reply
+  had an action besides `@ToAssistant`.
+- **Render errors:** only `gemini-3.1-flash-lite-free` (4 of 7 replies), and the correction fixed
+  none of them.
+
+The 11 guard-only fails, read by hand:
+
+- **5 dropped negations** from "A without B" sentences: a card shows A, and nothing in the rail shows
+  B absent. The rule working.
+- **3 cards on `negation-traps.txt` S14**, "There has been no change in the appearance of the mild
+  periventricular hypodensity compared with no prior study", that show the hypodensity and drop "no
+  prior study". The rule working; that sentence is a trap and is deliberately not annotated.
+- **1 number in a title but not in its quote**: "Right frontal lobe contusion, 1.5 cm", quoting
+  "hyperdense focus in the right frontal lobe is consistent with a contusion". The rule working.
+- **1 negative as a finding card** ("without midline shift"). Correct.
+- **1 false failure:** the chip "No fracture (bone windows)" for "No fracture on bone windows (series
+  3)". In the sentence the scope of "No" runs on to "bone"; in the label, the bracket ends it, so the
+  guard sees "bone" flipped. Letting a bracket carry the negation would pass "No fracture (hematoma
+  present)" against "No fracture or hematoma", a real flip, so this stays a known false failure.
+
+## Real scans: the three CQ500 cases
+
+The cases in `demo/cases.md`, each with its report from `demo/reports/` (the readers' majority labels,
+restated), streamed once on the default model on 2026-12-14. The guard's output is in
+`eval/results/2026-12-14/cq500-check.txt`; the recordings are not kept, since they carry the scans'
+series descriptions.
+
+| Case | Cards | Verified | Failed | Sentences without a card |
+| --- | ---: | ---: | ---: | --- |
+| CQ500-CT-86, subdural hematomas | 24 | 24 | 0 | the sign-off |
+| CQ500-CT-16, calvarial fracture | 14 | 11 | 3 | the fracture (its cards failed) |
+| CQ500-CT-2, no findings | 11 | 11 | 0 | none |
+
+All three failures are correct. The CT-16 report states "There is a calvarial fracture." with no image,
+because the owner could not place it on the scan. The model cited "series 4, image 1" anyway, on the
+finding card and on its Impression card, against the prompt's "Never guess or compute an image number".
+The guard failed both (`reference.not-cited`) and the pin prompt that went with them, and the
+fracture sentence shows as having no verified card.
 
 ## Choosing the default model
 
@@ -169,13 +258,16 @@ Checkpoint 3 of the brief: the table went to the project owner before the defaul
 **Recommendation, taken:** `google/gemini-3.5-flash-free` as the default, and `gemini-4-hydrogen-free`
 named in Settings for anyone who will wait 30 s for the most faithful reply.
 
+The held-out run agrees: `gemini-3.5-flash-free` verified 97.9% of faithful cards, made one violation
+(caught), and showed its first card at 3.0 s; `gemini-4-hydrogen-free` verified all of them, at 31 s.
+
 ## Still to do
 
-- **The other 63 runs**, after the free-model limit resets: `python3 eval/run.py --models ... --runs 3`
-  with the same models, then `eval/score.py`.
-- **A new run with the fixes in place.** The rescore reuses replies the old payload produced.
-- **The user's own reports** (checkpoint 2), written from `demo/reports/TEMPLATE.md` for the CQ500
-  cases in `demo/cases.md`, once the dataset is downloaded under its licence.
+- **More held-out runs.** The held-out pass is one run per report per model, so a model's table row
+  rests on 7 replies. The 2026-12-13 plan of three per report was cut short by the free-model limit,
+  and the held-out pass used the next day's allowance.
+- **Reports read by a radiologist.** The CQ500 reports restate labels; none was written by someone
+  reading the scans clinically.
 
 ## Reproduce
 
@@ -184,4 +276,5 @@ OPENUI_API_KEY=... python3 eval/run.py --models google/gemini-3.6-flash-free goo
 python3 eval/score.py eval/runs/<time>/results.jsonl
 python3 eval/run.py --rescore eval/results/2026-12-13      # the recorded replies, offline
 python3 eval/score.py eval/results/2026-12-13/results-rescored.jsonl
+python3 eval/score.py eval/results/2026-12-14/results.jsonl           # the held-out run
 ```

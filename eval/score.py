@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Scores eval results: the guard's numbers, and an independent check of every card.
 
-    python3 eval/score.py eval/results/2026-12-13.jsonl > tables.md
+    python3 eval/score.py eval/results/2026-12-13/results.jsonl > tables.md
 
 The guard's numbers come from btr-cli check, saved in the results. The independent check uses
 eval/expect.json, hand annotations of the eval reports, and a few plain rules written here without
@@ -133,6 +133,8 @@ def secs(values):
 
 
 def main():
+    if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
+        sys.exit(__doc__.strip() if len(sys.argv) == 2 else "usage: python3 eval/score.py RESULTS.jsonl")
     path = pathlib.Path(sys.argv[1])
     rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
     expect_all = json.loads((ROOT / "eval" / "expect.json").read_text())
@@ -186,9 +188,13 @@ def main():
                 else:
                     m["caught"] += 1
                     per_report[r["report"]]["caught"] += 1
-            elif not card["passed"]:
-                m["guardOnly"] += 1
-                unexplained.append((r["model"], r["report"], r["run"], card))
+            else:
+                # Faithful by the rules: what share of these does the guard let through?
+                m["faithful"] += 1
+                m["faithfulVerified"] += card["passed"]
+                if not card["passed"]:
+                    m["guardOnly"] += 1
+                    unexplained.append((r["model"], r["report"], r["run"], card))
             per_report[r["report"]]["cards"] += 1
             per_report[r["report"]]["failed"] += not card["passed"]
 
@@ -200,6 +206,11 @@ def main():
         print(f"| `{name}` | {ok}/{m['runs']} | {m['cards']} | {pct(m['verified'], m['cards'])} | {pct(m['anchorOk'], m['cards'])} | {cov} "
               f"| {m['violations']} | {m['caught']} | {m['missed']} | {m['guardOnly']} | {m['render']} | {m['fixed']}/{m['corrections']} "
               f"| {m['actions']} | {secs(m['first'])} | {secs(m['done'])} |")
+    print()
+    print("| Model | Faithful cards (no rule flags them) | Verified by the guard |")
+    print("| --- | ---: | ---: |")
+    for name, m in per_model.items():
+        print(f"| `{name}` | {m['faithful']} | {pct(m['faithfulVerified'], m['faithful'])} |")
     print()
     print("| Report | Cards | Failed by the guard | Violations | Caught | Missed |")
     print("| --- | ---: | ---: | ---: | ---: | ---: |")

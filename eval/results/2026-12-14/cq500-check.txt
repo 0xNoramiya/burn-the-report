@@ -1,0 +1,58 @@
+== CQ500-CT-86
+ok    i1     FindingCard     S22   
+ok    i2     FindingCard     S22   
+ok    i3     FindingCard     S22   
+ok    i4     FindingCard     S22   
+ok    f1     FindingCard     S13   
+ok    t1     Term            S13   
+ok    f2     FindingCard     S14   
+ok    t2     Term            S14   
+ok    pin_f2 PinPrompt             
+ok    f3     FindingCard     S15   
+ok    t3     Term            S15   
+ok    pin_f3 PinPrompt             
+ok    f4     FindingCard     S16   
+ok    t4     Term            S16   
+ok    pin_f4 PinPrompt             
+ok    o1     Note            S8    
+ok    o2     Note            S9    
+ok    o3     Note            S10   
+ok    o4     Note            S11   
+ok    n1     NegativeChip    S17   
+ok    n2     NegativeChip    S18   
+ok    n3     NegativeChip    S19   
+ok    n4     NegativeChip    S20   
+ok    n5     NegativeChip    S21   
+
+24 cards verified · 0 failed · 1 unmapped sentences (S23)
+== CQ500-CT-16
+FAIL  i1     FindingCard     S17   reference.not-cited (The report doesn't place this sentence at series 4, image 1.)
+ok    n1     NegativeChip    S17   
+ok    o1     Note            S18   
+ok    o2     Note            S8    
+ok    o3     Note            S9    
+ok    o4     Note            S10   
+ok    o5     Note            S11   
+ok    o6     Note            S12   
+FAIL  f1     FindingCard     S13   reference.not-cited (The report doesn't place this sentence at series 4, image 1.)
+ok    t1     Term            S13   
+FAIL  pin2   PinPrompt             pin.already-located (f1 already has a location from the report.)
+ok    n2     NegativeChip    S14   
+ok    n3     NegativeChip    S15   
+ok    n4     NegativeChip    S16   
+
+11 cards verified · 3 failed · 1 unmapped sentences (S13)
+== CQ500-CT-2
+ok    i1     Note            S17   
+ok    i2     Note            S18   
+ok    o1     Note            S8    
+ok    o2     Note            S9    
+ok    o3     Note            S10   
+ok    o4     Note            S11   
+ok    n1     NegativeChip    S12   
+ok    n2     NegativeChip    S13   
+ok    n3     NegativeChip    S14   
+ok    n4     NegativeChip    S15   
+ok    n5     NegativeChip    S16   
+
+11 cards verified · 0 failed · 0 unmapped sentences
