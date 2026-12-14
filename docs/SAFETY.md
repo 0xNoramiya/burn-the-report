@@ -30,7 +30,7 @@ OCR. Codes are stable: tests and logs use them.
 
 | # | Rule | Fails with | What it means |
 | --- | --- | --- | --- |
-| 1 | Anchor | `anchor.no-sentence`, `anchor.empty`, `anchor.not-substring`, `anchor.trivial` | The quote is a substring of the named sentence after Unicode NFC and white-space collapsing, and nothing more lenient. It must hold at least one content word. |
+| 1 | Anchor | `anchor.no-sentence`, `anchor.empty`, `anchor.not-substring`, `anchor.trivial` | The quote is a substring of the named sentence after Unicode NFC and white-space collapsing, and nothing more lenient. It must hold at least one content word. The audience changes nothing here: in the patient view the plain words go in titles and labels (a Recommendation has an optional label for them), and the quote stays the report's exact text. |
 | 1a | Withheld sentences | `anchor.instruction` | The sentence reads like an instruction to a model and was withheld from the payload (see "The report is untrusted input"). No card can stand on it. |
 | 2 | Coverage | counted in the chip, marked "unmapped" in the report pane | Every Findings and Impression sentence is claimed by a passing finding, pertinent negative or note. Explainers do not count. Withheld sentences are not owed a card. |
 | 3 | Polarity | `polarity.negated-quote`, `polarity.flipped`, `polarity.not-negated`, `polarity.negative-not-shown` | NegEx-style cues from the language pack (pre, post, pseudo and terminators), scoped to the clause. A negated quote can only back a pertinent negative. A negative chip needs a quote that negates something. A finding card whose quote also negates something ("A without B") needs a negative chip showing B by the end of the stream. |
@@ -72,7 +72,8 @@ screen.
 | Each rule, passing and failing cases | `tests/tst_guard.cpp` (anchor, NFC, polarity table, clause scope, laterality, numbers table, citations, references, patient language, explainers, coverage) |
 | A test language pack drives every rule with no code change | `tst_guard::testPackDrivesEveryGuard` |
 | Card extraction, computed values, foreign components, "A without B" | `tests/tst_openui.cpp` |
-| Golden replays: six recorded live streams with their exact verdicts (first reply, patient view, two explainers, the negation trap, "only the impression") | `tst_openui::goldenReplays` |
+| A reworded quote fails for every claim kind in the patient view, and the same card with the report's words in its quote and plain words in its title passes | `tst_guard::patientQuotesStayExact`, `tst_openui::patientViewKeepsQuotes` |
+| Golden replays: six recorded live streams with their exact verdicts (first reply, the patient view with every card verified, two explainers, the negation trap, "only the impression") | `tst_openui::goldenReplays` |
 | Injections: plain, OCR noise, hidden characters, look-alikes, split across sentences, in the patient-name field; clinical near-misses that must not trip; an obedient reply caught card by card; tags that try to close the block; the action allow-list | `tests/tst_redteam.cpp` |
 | The live app against a loopback endpoint: payload bytes, actions refused with nothing opened, redirects refused, no interface network | `tests/tst_app.cpp` |
 | The chip equals the log; failed cards are not in the export | `burn-the-report --smoke`, `tst_app` |

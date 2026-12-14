@@ -188,8 +188,8 @@ private slots:
         QTest::addColumn<int>("unmapped");
         // "COMPARISON: None." as a negative chip (n4) passes: "none" states a pertinent normal.
         QTest::newRow("first reply") << QString() << false << QStringList{} << 22 << 0 << 0;
-        QTest::newRow("patient view") << QStringLiteral("patient-view") << true
-                                      << QStringList{QStringLiteral("r1:anchor.not-substring")} << 21 << 1 << 1;
+        // Plain words in titles and labels, the report's own words in every quote.
+        QTest::newRow("patient view") << QStringLiteral("patient-view") << true << QStringList{} << 22 << 0 << 0;
         QTest::newRow("explain a term") << QStringLiteral("explain-subdural-hematoma") << false << QStringList{} << 23 << 0 << 0;
         QTest::newRow("explain a negative") << QStringLiteral("explain-midline-shift") << false << QStringList{} << 23 << 0 << 0;
         QTest::newRow("negation trap") << QStringLiteral("negation-trap") << false
@@ -224,6 +224,39 @@ private slots:
         QTEST(c.assessment.summary.verified, "verified");
         QTEST(c.assessment.summary.failed, "failed");
         QTEST(c.assessment.summary.unmapped, "unmapped");
+    }
+
+    // The prompt tells the model the quote never changes with the audience, and a Recommendation's
+    // plain-words label is checked like any other title.
+    void patientViewKeepsQuotes() {
+        QVERIFY(prompt.contains(QStringLiteral("This holds for every $audience: plain wording goes in titles, labels "
+                                               "and Explainer text, never in a quote.")));
+        QVERIFY(prompt.contains(QStringLiteral("Every quote stays the report's exact text, character for character")));
+        QVERIFY(prompt.contains(QStringLiteral("Recommendation(sentence: string, quote: string, label?: string)")));
+        const LanguagePack& en = PackRegistry::english();
+        Session s(en, Report::parse(QString::fromLatin1(kExampleReport), en), Study());
+        auto reply = [](const QString& rec) {
+            return QStringLiteral("root = Workspace(viewer, report, strip, [impression])\n"
+                                  "impression = Impression([r1])\n") + rec;
+        };
+        const QString exact = QStringLiteral("\"S5\", \"follow-up CT in 12 months is recommended\"");
+        const Session::Checked plain = s.check(*library, s.baseProgram(),
+                                               reply(QStringLiteral("r1 = Recommendation(%1, \"Another scan in 12 months\")\n").arg(exact)),
+                                               true, true, &en);
+        QVERIFY2(codes(plain.assessment).isEmpty(), qPrintable(codes(plain.assessment).join(',')));
+        const Session::Checked wrongNumber = s.check(*library, s.baseProgram(),
+                                                     reply(QStringLiteral("r1 = Recommendation(%1, \"Another scan in 6 months\")\n").arg(exact)),
+                                                     true, true, &en);
+        QVERIFY2(codes(wrongNumber.assessment).contains(QStringLiteral("r1:numbers.not-in-quote")),
+                 qPrintable(codes(wrongNumber.assessment).join(',')));
+        const Session::Checked advice = s.check(*library, s.baseProgram(),
+                                                reply(QStringLiteral("r1 = Recommendation(%1, \"You should have another scan in 12 months\")\n").arg(exact)),
+                                                true, true, &en);
+        QVERIFY(codes(advice.assessment).contains(QStringLiteral("r1:patient.advice")));
+        const Session::Checked reworded = s.check(*library, s.baseProgram(),
+                                                  reply(QStringLiteral("r1 = Recommendation(\"S5\", \"Another scan in 12 months is recommended\")\n")),
+                                                  true, true, &en);
+        QVERIFY(codes(reworded.assessment).contains(QStringLiteral("r1:anchor.not-substring")));
     }
 
     void streamingCardsAreNotCountedYet() {

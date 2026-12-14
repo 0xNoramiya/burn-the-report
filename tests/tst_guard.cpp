@@ -354,6 +354,40 @@ private slots:
         c.patient = true;
         QVERIFY(codes(g.check(c)).contains("patient.advice"));
     }
+    // A quote is the report's exact text for every audience: the patient view's plain words go in the
+    // title or label. Each row is a card the patient view might write: with the plain words in its
+    // quote it fails the anchor, and with the report's words in the quote and the plain words in the
+    // title it passes.
+    void patientQuotesStayExact_data() {
+        QTest::addColumn<int>("kind");
+        QTest::addColumn<QString>("sentence");
+        QTest::addColumn<QString>("exact");
+        QTest::addColumn<QString>("plain");
+        QTest::newRow("finding") << int(Kind::Finding) << "S1" << "acute right subdural hematoma"
+                                 << "Fresh bleeding on the right side of the brain";
+        QTest::newRow("negative") << int(Kind::Negative) << "S2" << "no midline shift"
+                                  << "The brain has not been pushed sideways";
+        QTest::newRow("note") << int(Kind::Note) << "S4" << "The ventricles are normal in size"
+                              << "The fluid spaces in the brain are a normal size";
+        QTest::newRow("recommendation") << int(Kind::Recommendation) << "S8" << "Follow-up CT in 24 hours is recommended"
+                                        << "Another scan in 24 hours";
+    }
+    void patientQuotesStayExact() {
+        QFETCH(int, kind);
+        QFETCH(QString, sentence);
+        QFETCH(QString, exact);
+        QFETCH(QString, plain);
+        Card reworded = card(Kind(kind), sentence, plain, plain);
+        reworded.patient = true;
+        QVERIFY2(codes(g.check(reworded)).contains("anchor.not-substring"), qPrintable(codes(g.check(reworded)).join(',')));
+        Card faithful = card(Kind(kind), sentence, exact, plain);
+        faithful.patient = true;
+        const Verdict v = g.check(faithful);
+        QVERIFY2(v.passed, qPrintable(codes(v).join(',')));
+        // The same card for the clinician passes too: the audience changes the title, not the quote.
+        faithful.patient = false;
+        QVERIFY(g.check(faithful).passed);
+    }
 
     // 2. Coverage
     void coverage() {

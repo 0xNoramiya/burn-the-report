@@ -121,10 +121,12 @@ QList<Def> definitions() {
           "required": ["sentence", "quote", "label"], "additionalProperties": false})"),
          {}},
         {"Recommendation",
-         QStringLiteral("Something the report itself recommends, shown as the quote"),
+         QStringLiteral("Something the report itself recommends, shown as the quote, with an optional plain-words "
+                        "label above it"),
          QStringLiteral(R"({"type": "object", "properties": {
             "sentence": {"type": "string"},
-            "quote": {"type": "string"}},
+            "quote": {"type": "string", "description": "exact text copied from the sentence"},
+            "label": {"type": "string", "description": "optional; plain words using only facts in quote"}},
           "required": ["sentence", "quote"], "additionalProperties": false})"),
          {}},
         {"Note",
@@ -244,7 +246,9 @@ QVariantMap promptOptions() {
                        "statement, technique, comparison)."),
         QStringLiteral("`sentence` is the sentence id, e.g. \"S14\". `quote` is copied character for character "
                        "from that sentence: the same words, case, numbers and punctuation. No paraphrase, no "
-                       "ellipsis, nothing from another sentence. Quote the part that carries the claim."),
+                       "ellipsis, nothing from another sentence. Quote the part that carries the claim. This holds "
+                       "for every $audience: plain wording goes in titles, labels and Explainer text, never in a "
+                       "quote."),
         QStringLiteral("A sentence that states something present and something absent (\"A without B\") gets one "
                        "card for each, each with its own quote: a FindingCard quoting A and a NegativeChip quoting "
                        "\"without B\"."),
@@ -279,7 +283,9 @@ QVariantMap promptOptions() {
                        "sentences, no advice, no prognosis, no medication or dosing, no facts that are not in the "
                        "sentence. Do not write a closing line about seeing a doctor: the app adds it."),
         QStringLiteral("Follow-up \"Patient view\": re-declare the cards with plain-language titles and labels for "
-                       "the patient, in $lang, keeping every quote, sentence, series and image as they are."),
+                       "the patient, in $lang. Every quote stays the report's exact text, character for character, "
+                       "as do sentence, series and image: the plain words go only in title and label (a "
+                       "Recommendation takes them in its label)."),
     };
 
     const QString example = QStringLiteral(

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
-// Recommendation(sentence, quote): only what the report itself recommends, as its own words.
+// Recommendation(sentence, quote, label?): only what the report itself recommends, as its own words.
+// The label, when there is one, puts it in plain words above the quote; the quote is always shown.
 import QtQuick
 import QtQuick.Layouts
 import BurnTheReport
@@ -26,9 +27,19 @@ CardFrame {
         }
         Text {
             Layout.fillWidth: true
-            text: props.quote ?? ""
+            visible: text.length > 0
+            text: props.label ?? ""
             color: card.failed ? Look.failed : Look.text
             font.pixelSize: Look.fontBody
+            font.weight: Font.DemiBold
+            font.strikeout: card.failed
+            wrapMode: Text.Wrap
+        }
+        Text {
+            Layout.fillWidth: true
+            text: props.quote ?? ""
+            color: card.failed ? Look.failed : (props.label ? Look.textSecondary : Look.text)
+            font.pixelSize: props.label ? Look.fontSmall : Look.fontBody
             font.strikeout: card.failed
             wrapMode: Text.Wrap
         }

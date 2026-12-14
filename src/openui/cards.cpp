@@ -110,6 +110,7 @@ struct Walker {
             c.kind = Kind::Recommendation;
             c.sentenceId = text(e, "sentence", &problems);
             c.quote = text(e, "quote", &problems);
+            c.title = text(e, "label", &problems);
         } else if (type == QLatin1String("Note")) {
             c.kind = Kind::Note;
             c.sentenceId = text(e, "sentence", &problems);
