@@ -91,6 +91,46 @@ private slots:
         }
     }
 
+    // The ask bar in the demo offers exactly the questions it has replies for, and each one gets its
+    // reply: clicking every suggestion in turn never shows "none was recorded".
+    void demoSuggestionsAllHaveReplies() {
+        const QJsonArray expected{QStringLiteral("What does midline shift mean?"),
+                                  QStringLiteral("Only show what's in the impression"),
+                                  QStringLiteral("Show me the calvarial fracture on the bone windows")};
+        QJsonArray steps{QJsonObject{{"at", 2600}, {"click", "tryDemo"}},
+                         QJsonObject{{"at", 9000}, {"click", "confirmRedaction"}},
+                         QJsonObject{{"at", 13600}, {"click", "sendButton"}}};
+        for (int i = 0; i < expected.size(); ++i) {
+            steps.append(QJsonObject{{"at", 25000 + i * 10000}, {"key", "/"}});
+            steps.append(QJsonObject{{"at", 26000 + i * 10000}, {"click", QStringLiteral("askSuggestion_%1").arg(i)}});
+        }
+        const QJsonObject script{{"width", 1920}, {"height", 1080}, {"durationMs", 60000}, {"steps", steps}};
+        const QString scriptPath = tmp.filePath(QStringLiteral("suggestions.json"));
+        QFile out(scriptPath);
+        QVERIFY(out.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        out.write(QJsonDocument(script).toJson());
+        out.close();
+
+        const QString dir = tmp.filePath(QStringLiteral("suggestions"));
+        QProcess app;
+        app.setProcessChannelMode(QProcess::ForwardedChannels);
+        app.start(QStringLiteral(BTR_APP), {QStringLiteral("--capture"), dir, QStringLiteral("--fps"), QStringLiteral("10"),
+                                            QStringLiteral("--no-frames"), QStringLiteral("--script"), scriptPath});
+        QVERIFY(app.waitForFinished(10 * 60 * 1000));
+        QCOMPARE(app.exitCode(), 0);  // 3: a suggestion to click was not there
+        QFile result(dir + QStringLiteral("/capture.json"));
+        QVERIFY(result.open(QIODevice::ReadOnly));
+        const QJsonObject c = QJsonDocument::fromJson(result.readAll()).object();
+        QCOMPARE(c.value(QStringLiteral("demoQuestions")).toArray(), expected);
+        QCOMPARE(c.value(QStringLiteral("asked")).toArray(), expected);
+        for (const QJsonValue& n : c.value(QStringLiteral("notices")).toArray())
+            QVERIFY2(!n.toString().contains(QStringLiteral("none was recorded")), qPrintable(n.toString()));
+        // The last reply arrived and was applied: suggestions come in file order, so "Only show what's in
+        // the impression" ran before the trap, and the workspace ends as tst_openui's golden replay of
+        // that reply does, with the trap's card outside the impression-only view.
+        QCOMPARE(c.value(QStringLiteral("guard")).toString(),
+                 QStringLiteral("3 cards verified · 0 failed · 8 unmapped sentences"));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestCapture)

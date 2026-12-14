@@ -30,15 +30,29 @@ Popup {
             font.pixelSize: Look.fontTitle
             onAccepted: { App.ask(text); Ui.askOpen = false }
         }
+        Text {
+            Layout.fillWidth: true
+            visible: App.demo
+            text: App.demoQuestions.length > 0
+                  ? qsTr("The demo has a recorded reply for each of these:")
+                  : qsTr("The demo has no recorded questions for this view. Press P to return to the clinician view, or add an API key in Settings to ask the model.")
+            color: Look.textSecondary
+            font.pixelSize: Look.fontSmall
+            wrapMode: Text.Wrap
+        }
         Flow {
             Layout.fillWidth: true
             spacing: 6
             Repeater {
-                model: [qsTr("Only show what's in the impression"), qsTr("What does midline shift mean?")]
+                // The demo offers exactly the questions it has replies for; with a model, two examples.
+                model: App.demo ? App.demoQuestions
+                                : [qsTr("Only show what's in the impression"), qsTr("What does midline shift mean?")]
                 delegate: Button {
                     required property string modelData
+                    required property int index
+                    objectName: "askSuggestion_" + index
                     text: modelData
-                    flat: true
+                    flat: !App.demo
                     font.pixelSize: Look.fontSmall
                     onClicked: { App.ask(modelData); Ui.askOpen = false }
                 }

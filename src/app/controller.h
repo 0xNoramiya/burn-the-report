@@ -100,7 +100,10 @@ class AppController : public QObject {
     Q_PROPERTY(bool canRetry READ canRetry NOTIFY errorChanged)
     Q_PROPERTY(bool canReplay READ canReplay NOTIFY errorChanged)
     Q_PROPERTY(QString notice READ notice NOTIFY noticeChanged)
-    Q_PROPERTY(QString closingLine READ closingLine NOTIFY audienceChanged)  // the app's line under patient text
+    Q_PROPERTY(QString closingLine READ closingLine NOTIFY audienceChanged)
+    // In the demo: the questions a reply was recorded for, in this audience and language, as a person
+    // would type them (not the app's own "Patient view" or a Term's "Explain ...").
+    Q_PROPERTY(QStringList demoQuestions READ demoQuestions NOTIFY audienceChanged)  // the app's line under patient text
     Q_PROPERTY(QString guardLogFolder READ guardLogFolder CONSTANT)
 
 public:
@@ -197,6 +200,7 @@ public:
     Q_INVOKABLE void replayOffline();
     Q_INVOKABLE void cancelStream();
     Q_INVOKABLE void ask(const QString& text);
+    [[nodiscard]] QStringList demoQuestions() const;
     Q_INVOKABLE void handleAction(const QVariantMap& event);
     Q_INVOKABLE void setAudience(const QString& audience);
     Q_INVOKABLE void togglePatientView();

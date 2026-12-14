@@ -336,6 +336,7 @@ int runCapture(QQuickWindow* window, AppController* app, const CaptureOptions& o
                         {QStringLiteral("frames"), frames + 1},
                         {QStringLiteral("events"), log},
                         {QStringLiteral("asked"), asked},
+                        {QStringLiteral("demoQuestions"), QJsonArray::fromStringList(app->demoQuestions())},
                         {QStringLiteral("notices"), notices},
                         {QStringLiteral("guard"), app->guardText()},
                         {QStringLiteral("verified"), app->verified()},

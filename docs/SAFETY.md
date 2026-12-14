@@ -74,7 +74,7 @@ screen.
 | Card extraction, computed values, foreign components, "A without B" | `tests/tst_openui.cpp` |
 | A reworded quote fails for every claim kind in the patient view, and the same card with the report's words in its quote and plain words in its title passes | `tst_guard::patientQuotesStayExact`, `tst_openui::patientViewKeepsQuotes` |
 | Golden replays: six recorded live streams with their exact verdicts (first reply, the patient view with every card verified, two explainers, the negation trap, "only the impression") | `tst_openui::goldenReplays` |
-| The demo video's script at 1, 10 and 60 fps types the same question and ends with the same guard summary | `tests/tst_capture.cpp` |
+| The demo video's script at 1, 10 and 60 fps types the same question and ends with the same guard summary; every question the demo suggests has its recorded reply | `tests/tst_capture.cpp` |
 | Injections: plain, OCR noise, hidden characters, look-alikes, split across sentences, in the patient-name field; clinical near-misses that must not trip; an obedient reply caught card by card; tags that try to close the block; the action allow-list | `tests/tst_redteam.cpp` |
 | The live app against a loopback endpoint: payload bytes, actions refused with nothing opened, redirects refused, no interface network | `tests/tst_app.cpp` |
 | The chip equals the log; failed cards are not in the export | `burn-the-report --smoke`, `tst_app` |

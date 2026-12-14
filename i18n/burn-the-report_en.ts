@@ -50,6 +50,14 @@
         <source>Answers change the cards, and every change is checked against the report again.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>The demo has a recorded reply for each of these:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The demo has no recorded questions for this view. Press P to return to the clinician view, or add an API key in Settings to ask the model.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Banner</name>

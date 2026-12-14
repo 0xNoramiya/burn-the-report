@@ -696,6 +696,29 @@ void AppController::onFailed(const QString& message) {
     setError(kind_ == Kind::Correction ? QString() : message);
 }
 
+QStringList AppController::demoQuestions() const {
+    QStringList out;
+    if (!options_.demo) return out;
+    // A recorded follow-up's last message is llm::followUpMessage(question, audience, lang).
+    const QString tail = llm::followUpMessage(QString(), audience_, lang_);
+    QDirIterator it(kDemoFollowUps, {QStringLiteral("*.jsonl")}, QDir::Files);
+    QStringList files;
+    while (it.hasNext()) files << it.next();
+    files.sort();
+    for (const QString& f : std::as_const(files)) {
+        llm::Recording r;
+        QString why;
+        if (!llm::Recording::load(f, &r, &why)) continue;
+        const QJsonArray m = r.meta.value(QStringLiteral("request")).toObject().value(QStringLiteral("messages")).toArray();
+        const QString content = m.isEmpty() ? QString() : m.last().toObject().value(QStringLiteral("content")).toString();
+        if (!content.endsWith(tail)) continue;
+        const QString q = content.left(content.size() - tail.size());
+        if (q.isEmpty() || q == QLatin1String("Patient view") || q.startsWith(QLatin1String("Explain \""))) continue;
+        out << q;
+    }
+    return out;
+}
+
 void AppController::ask(const QString& text) {
     const QString q = text.trimmed();
     if (q.isEmpty() || !session_ || streaming_) return;
