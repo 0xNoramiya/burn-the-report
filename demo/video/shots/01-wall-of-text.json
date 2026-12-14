@@ -2,7 +2,7 @@
   "comment": "Shot 1, the wall of text: the report pane, scrolled slowly from top to bottom. Nothing is sent.",
   "width": 1920,
   "height": 1080,
-  "durationMs": 12500,
+  "durationMs": 11500,
   "steps": [
     {
       "at": 400,
@@ -17,88 +17,179 @@
       "key": "Escape"
     },
     {
-      "at": 3500,
-      "hover": "reportList"
-    },
-    {
       "at": 4200,
-      "wheel": "reportList",
-      "steps": -1
+      "call": "activateSentence",
+      "args": [
+        "S1"
+      ]
     },
     {
-      "at": 4650,
-      "wheel": "reportList",
-      "steps": -1
+      "at": 4450,
+      "call": "activateSentence",
+      "args": [
+        "S2"
+      ]
     },
     {
-      "at": 5100,
-      "wheel": "reportList",
-      "steps": -1
+      "at": 4700,
+      "call": "activateSentence",
+      "args": [
+        "S3"
+      ]
     },
     {
-      "at": 5550,
-      "wheel": "reportList",
-      "steps": -1
+      "at": 4950,
+      "call": "activateSentence",
+      "args": [
+        "S4"
+      ]
     },
     {
-      "at": 6000,
-      "wheel": "reportList",
-      "steps": -1
+      "at": 5200,
+      "call": "activateSentence",
+      "args": [
+        "S5"
+      ]
+    },
+    {
+      "at": 5450,
+      "call": "activateSentence",
+      "args": [
+        "S6"
+      ]
+    },
+    {
+      "at": 5700,
+      "call": "activateSentence",
+      "args": [
+        "S7"
+      ]
+    },
+    {
+      "at": 5950,
+      "call": "activateSentence",
+      "args": [
+        "S8"
+      ]
+    },
+    {
+      "at": 6200,
+      "call": "activateSentence",
+      "args": [
+        "S9"
+      ]
     },
     {
       "at": 6450,
-      "wheel": "reportList",
-      "steps": -1
+      "call": "activateSentence",
+      "args": [
+        "S10"
+      ]
     },
     {
-      "at": 6900,
-      "wheel": "reportList",
-      "steps": -1
+      "at": 6700,
+      "call": "activateSentence",
+      "args": [
+        "S11"
+      ]
     },
     {
-      "at": 7350,
-      "wheel": "reportList",
-      "steps": -1
+      "at": 6950,
+      "call": "activateSentence",
+      "args": [
+        "S12"
+      ]
     },
     {
-      "at": 7800,
-      "wheel": "reportList",
-      "steps": -1
+      "at": 7200,
+      "call": "activateSentence",
+      "args": [
+        "S13"
+      ]
     },
     {
-      "at": 8250,
-      "wheel": "reportList",
-      "steps": -1
+      "at": 7450,
+      "call": "activateSentence",
+      "args": [
+        "S14"
+      ]
+    },
+    {
+      "at": 7700,
+      "call": "activateSentence",
+      "args": [
+        "S15"
+      ]
+    },
+    {
+      "at": 7950,
+      "call": "activateSentence",
+      "args": [
+        "S16"
+      ]
+    },
+    {
+      "at": 8200,
+      "call": "activateSentence",
+      "args": [
+        "S17"
+      ]
+    },
+    {
+      "at": 8450,
+      "call": "activateSentence",
+      "args": [
+        "S18"
+      ]
     },
     {
       "at": 8700,
-      "wheel": "reportList",
-      "steps": -1
+      "call": "activateSentence",
+      "args": [
+        "S19"
+      ]
     },
     {
-      "at": 9150,
-      "wheel": "reportList",
-      "steps": -1
+      "at": 8950,
+      "call": "activateSentence",
+      "args": [
+        "S20"
+      ]
     },
     {
-      "at": 9600,
-      "wheel": "reportList",
-      "steps": -1
+      "at": 9200,
+      "call": "activateSentence",
+      "args": [
+        "S21"
+      ]
     },
     {
-      "at": 10050,
-      "wheel": "reportList",
-      "steps": -1
+      "at": 9450,
+      "call": "activateSentence",
+      "args": [
+        "S22"
+      ]
     },
     {
-      "at": 10500,
-      "wheel": "reportList",
-      "steps": -1
+      "at": 9700,
+      "call": "activateSentence",
+      "args": [
+        "S23"
+      ]
     },
     {
-      "at": 10950,
-      "wheel": "reportList",
-      "steps": -1
+      "at": 9950,
+      "call": "activateSentence",
+      "args": [
+        "S24"
+      ]
+    },
+    {
+      "at": 10200,
+      "call": "activateSentence",
+      "args": [
+        "S25"
+      ]
     }
   ]
 }
