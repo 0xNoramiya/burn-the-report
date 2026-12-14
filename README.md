@@ -42,8 +42,27 @@ scans.
 
 ## Try it
 
-The demo needs no key and no network: a synthetic head CT (a phantom with a subdural hematoma), a
-fictional report, and a reply recorded from a real model.
+Download the app for your system, then run it with `--demo`. The demo needs no key and no network: a
+synthetic head CT (a phantom with a subdural hematoma), a fictional report, and replies recorded from
+a real model.
+
+| System | Download (v0.1.1) | Run the demo |
+| --- | --- | --- |
+| Linux (x86-64) | [burn-the-report-linux-x86_64.AppImage](https://github.com/0xNoramiya/burn-the-report/releases/download/v0.1.1/burn-the-report-linux-x86_64.AppImage) | `chmod +x burn-the-report-linux-x86_64.AppImage && ./burn-the-report-linux-x86_64.AppImage --demo` |
+| macOS (Apple silicon) | [burn-the-report-macos.zip](https://github.com/0xNoramiya/burn-the-report/releases/download/v0.1.1/burn-the-report-macos.zip) | `unzip burn-the-report-macos.zip && open burn-the-report.app --args --demo` |
+| Windows (x64) | [burn-the-report-windows-x64.zip](https://github.com/0xNoramiya/burn-the-report/releases/download/v0.1.1/burn-the-report-windows-x64.zip) | `tar -xf burn-the-report-windows-x64.zip && .\burn-the-report\burn-the-report.exe --demo` |
+
+The macOS app is not notarized: the first time, right-click it in Finder and choose **Open**. Each
+package is smoke-tested in CI with `--demo --smoke` before it is published. All releases:
+[github.com/0xNoramiya/burn-the-report/releases](https://github.com/0xNoramiya/burn-the-report/releases).
+
+In the demo: confirm the redaction, look at the exact payload, press **Send**, then click a card.
+Press **/** to ask: the demo lists the questions it has recorded replies for. One of them is a trap,
+"Show me the calvarial fracture on the bone windows": the report says there is none, the recorded
+model makes a card anyway, and the guard strikes it out. That card is the demo's only intentional
+failure; everything else, the patient view (**P**) included, is verified.
+
+### Build from source
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release   # Qt 6.8+, with Qt Pdf and Qt Shader Tools
@@ -51,12 +70,7 @@ cmake --build build
 build/src/ui/burn-the-report --demo
 ```
 
-Release packages (a Linux AppImage, a macOS zip, a Windows zip) are built by
-`.github/workflows/release.yml`; each is smoke-tested with `--demo --smoke` before it is published.
-
-In the demo: confirm the redaction, look at the exact payload, press **Send**, then click a card. Ask
-"Show me the calvarial fracture on the bone windows" with **/**: the report says there is none, the
-recorded model makes a card anyway, and the guard strikes it out.
+The packages above are built from a `v*` tag by `.github/workflows/release.yml`.
 
 ### With your own study and report
 
