@@ -20,7 +20,10 @@ ffmpeg -framerate 60 -i frames/frame-%05d.png -c:v libx264 -pix_fmt yuv420p -crf
 
 `--capture DIR --fps N --script FILE` implies `--demo`, uses a scratch data folder and writes one PNG
 per frame. Qt Quick's animations, the recorded stream and the script's clicks, keys and typing all run
-on the same clock, so a slow machine renders the same frames, only more slowly. Xvfb with Mesa gives
+on the same clock, so a slow machine renders the same frames, only more slowly. Each step and each
+typed character happens at its own time in the script, whatever the frame rate: `tests/tst_capture.cpp`
+runs this script at 1, 10 and 60 fps (`--no-frames`, which skips the PNGs) and checks that the same
+question is typed and the run ends with the same guard summary. Xvfb with Mesa gives
 the viewer's GPU path (window and level in the shader); `QT_QPA_PLATFORM=offscreen` also works and
 windows on the CPU.
 

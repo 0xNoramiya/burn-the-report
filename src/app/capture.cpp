@@ -17,6 +17,7 @@
 #include <QQuickWindow>
 #include <QWheelEvent>
 #include <cmath>
+#include <limits>
 
 #include "controller.h"
 
@@ -177,9 +178,13 @@ int runCapture(QQuickWindow* window, AppController* app, const CaptureOptions& o
     keepAlive->start();
     app->setVirtualClock(true);
 
-    QJsonArray log;
+    QJsonArray log, asked, notices;
+    QObject::connect(app, &AppController::questionAsked, app, [&](const QString& q) { asked.append(q); });
+    QObject::connect(app, &AppController::noticeChanged, app, [&] {
+        if (!app->notice().isEmpty()) notices.append(app->notice());
+    });
     int next = 0;
-    // Typing in progress: the text, the item, when it started.
+    // Typing in progress: the text and when it started, in script time.
     QString typing;
     qsizetype typed = 0;
     double typeStart = 0;
@@ -192,85 +197,111 @@ int runCapture(QQuickWindow* window, AppController* app, const CaptureOptions& o
         bool active = false;
     } drag;
 
-    const int frames = int(std::ceil(endMs * opt.fps / 1000.0));
-    for (int frame = 0; frame <= frames; ++frame) {
-        const double ms = frame * 1000.0 / opt.fps;
+    // Moves the clock and the replay to `ms`, then lets the window catch up.
+    auto moveTo = [&](double ms) {
         clock->setTime(std::llround(ms));
         clock->advance();
         app->advanceReplay(std::llround(ms));
         settle(renderer);
-
-        while (next < steps.size() && steps[next].at <= ms) {
-            const QJsonObject& o = steps[next].o;
-            QJsonObject entry{{QStringLiteral("frame"), frame}, {QStringLiteral("ms"), ms}};
-            QString why;
-            bool ok = true;
-            if (o.contains(QStringLiteral("call"))) {
-                ok = call(app, o.value(QStringLiteral("call")).toString(), o.value(QStringLiteral("args")).toArray(), &why);
-                entry.insert(QStringLiteral("call"), o.value(QStringLiteral("call")));
-            } else if (o.contains(QStringLiteral("click"))) {
-                const QString name = o.value(QStringLiteral("click")).toString();
-                entry.insert(QStringLiteral("click"), name);
-                if (QQuickItem* item = findItem(window, name)) {
-                    const QPointF pos = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
-                    mouse(window, QEvent::MouseMove, pos, Qt::NoButton, Qt::NoButton);
-                    mouse(window, QEvent::MouseButtonPress, pos, Qt::LeftButton, Qt::LeftButton);
-                    mouse(window, QEvent::MouseButtonRelease, pos, Qt::LeftButton, Qt::NoButton);
-                } else {
-                    ok = false;
-                    why = QStringLiteral("nothing visible is named %1").arg(name);
-                }
-            } else if (o.contains(QStringLiteral("hover"))) {
-                const QString name = o.value(QStringLiteral("hover")).toString();
-                entry.insert(QStringLiteral("hover"), name);
-                if (QQuickItem* item = findItem(window, name))
-                    mouse(window, QEvent::MouseMove, item->mapToScene(QPointF(item->width() / 2, item->height() / 2)),
-                          Qt::NoButton, Qt::NoButton);
-                else {
-                    ok = false;
-                    why = QStringLiteral("nothing visible is named %1").arg(name);
-                }
-            } else if (o.contains(QStringLiteral("key"))) {
-                key(window, o.value(QStringLiteral("key")).toString());
-                entry.insert(QStringLiteral("key"), o.value(QStringLiteral("key")));
-            } else if (o.contains(QStringLiteral("type"))) {
-                typing = o.value(QStringLiteral("type")).toString();
-                typed = 0;
-                typeStart = ms;
-                entry.insert(QStringLiteral("type"), typing);
-            } else if (o.contains(QStringLiteral("drag"))) {
-                // {"drag": "studyViewport", "dx": 0.2, "dy": -0.1, "durationMs": 800, "button": "left"}
-                const QString name = o.value(QStringLiteral("drag")).toString();
-                entry.insert(QStringLiteral("drag"), name);
-                if (QQuickItem* item = findItem(window, name)) {
-                    const QPointF c = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
-                    drag.from = c;
-                    drag.to = c + QPointF(o.value(QStringLiteral("dx")).toDouble() * item->width(),
-                                          o.value(QStringLiteral("dy")).toDouble() * item->height());
-                    drag.start = ms;
-                    drag.duration = o.value(QStringLiteral("durationMs")).toDouble(600);
-                    drag.button = o.value(QStringLiteral("button")).toString() == QLatin1String("middle") ? Qt::MiddleButton
-                                                                                                         : Qt::LeftButton;
-                    drag.mods = o.value(QStringLiteral("shift")).toBool() ? Qt::ShiftModifier : Qt::NoModifier;
-                    drag.active = true;
-                    mouse(window, QEvent::MouseButtonPress, drag.from, drag.button, drag.button, drag.mods);
-                } else {
-                    ok = false;
-                    why = QStringLiteral("nothing visible is named %1").arg(name);
-                }
-            } else if (o.contains(QStringLiteral("wheel"))) {
-                const QString name = o.value(QStringLiteral("wheel")).toString();
-                if (QQuickItem* item = findItem(window, name)) {
-                    const QPointF pos = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
-                    const int notches = o.value(QStringLiteral("steps")).toInt(1);
-                    QWheelEvent w(pos, window->mapToGlobal(pos), QPoint(), QPoint(0, -120 * notches), Qt::NoButton,
-                                  Qt::NoModifier, Qt::NoScrollPhase, false);
-                    QCoreApplication::sendEvent(window, &w);
-                }
-                entry.insert(QStringLiteral("wheel"), name);
+    };
+    // One scripted step at its own time. False: it could not run (`why` says why).
+    auto runStep = [&](const QJsonObject& o, double at, QJsonObject& entry, QString& why) -> bool {
+        bool ok = true;
+        if (o.contains(QStringLiteral("call"))) {
+            ok = call(app, o.value(QStringLiteral("call")).toString(), o.value(QStringLiteral("args")).toArray(), &why);
+            entry.insert(QStringLiteral("call"), o.value(QStringLiteral("call")));
+        } else if (o.contains(QStringLiteral("click"))) {
+            const QString name = o.value(QStringLiteral("click")).toString();
+            entry.insert(QStringLiteral("click"), name);
+            if (QQuickItem* item = findItem(window, name)) {
+                const QPointF pos = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+                mouse(window, QEvent::MouseMove, pos, Qt::NoButton, Qt::NoButton);
+                mouse(window, QEvent::MouseButtonPress, pos, Qt::LeftButton, Qt::LeftButton);
+                mouse(window, QEvent::MouseButtonRelease, pos, Qt::LeftButton, Qt::NoButton);
+            } else {
+                ok = false;
+                why = QStringLiteral("nothing visible is named %1").arg(name);
             }
+        } else if (o.contains(QStringLiteral("hover"))) {
+            const QString name = o.value(QStringLiteral("hover")).toString();
+            entry.insert(QStringLiteral("hover"), name);
+            if (QQuickItem* item = findItem(window, name))
+                mouse(window, QEvent::MouseMove, item->mapToScene(QPointF(item->width() / 2, item->height() / 2)),
+                      Qt::NoButton, Qt::NoButton);
+            else {
+                ok = false;
+                why = QStringLiteral("nothing visible is named %1").arg(name);
+            }
+        } else if (o.contains(QStringLiteral("key"))) {
+            key(window, o.value(QStringLiteral("key")).toString());
+            entry.insert(QStringLiteral("key"), o.value(QStringLiteral("key")));
+        } else if (o.contains(QStringLiteral("type"))) {
+            typing = o.value(QStringLiteral("type")).toString();
+            typed = 0;
+            typeStart = at;
+            entry.insert(QStringLiteral("type"), typing);
+        } else if (o.contains(QStringLiteral("drag"))) {
+            // {"drag": "studyViewport", "dx": 0.2, "dy": -0.1, "durationMs": 800, "button": "left"}
+            const QString name = o.value(QStringLiteral("drag")).toString();
+            entry.insert(QStringLiteral("drag"), name);
+            if (QQuickItem* item = findItem(window, name)) {
+                const QPointF c = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+                drag.from = c;
+                drag.to = c + QPointF(o.value(QStringLiteral("dx")).toDouble() * item->width(),
+                                      o.value(QStringLiteral("dy")).toDouble() * item->height());
+                drag.start = at;
+                drag.duration = o.value(QStringLiteral("durationMs")).toDouble(600);
+                drag.button = o.value(QStringLiteral("button")).toString() == QLatin1String("middle") ? Qt::MiddleButton
+                                                                                                     : Qt::LeftButton;
+                drag.mods = o.value(QStringLiteral("shift")).toBool() ? Qt::ShiftModifier : Qt::NoModifier;
+                drag.active = true;
+                mouse(window, QEvent::MouseButtonPress, drag.from, drag.button, drag.button, drag.mods);
+            } else {
+                ok = false;
+                why = QStringLiteral("nothing visible is named %1").arg(name);
+            }
+        } else if (o.contains(QStringLiteral("wheel"))) {
+            const QString name = o.value(QStringLiteral("wheel")).toString();
+            if (QQuickItem* item = findItem(window, name)) {
+                const QPointF pos = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+                const int notches = o.value(QStringLiteral("steps")).toInt(1);
+                QWheelEvent w(pos, window->mapToGlobal(pos), QPoint(), QPoint(0, -120 * notches), Qt::NoButton,
+                              Qt::NoModifier, Qt::NoScrollPhase, false);
+                QCoreApplication::sendEvent(window, &w);
+            }
+            entry.insert(QStringLiteral("wheel"), name);
+        }
+        return ok;
+    };
+
+    const int frames = int(std::ceil(endMs * opt.fps / 1000.0));
+    constexpr double never = std::numeric_limits<double>::infinity();
+    for (int frame = 0; frame <= frames; ++frame) {
+        const double ms = frame * 1000.0 / opt.fps;
+        // Everything due by this frame, in script order: steps, and typed characters at 1/kCharsPerSecond
+        // apart from their "type" step. A character due at the same time as a step goes first.
+        for (;;) {
+            const double stepAt = next < steps.size() ? steps[next].at : never;
+            const double charAt = typed < typing.size() ? typeStart + typed * 1000.0 / kCharsPerSecond : never;
+            const double at = std::min(stepAt, charAt);
+            if (at > ms) break;
+            moveTo(at);
+            if (charAt <= stepAt) {
+                const QString c(typing.at(typed));
+                QKeyEvent press(QEvent::KeyPress, 0, Qt::NoModifier, c);
+                QCoreApplication::sendEvent(window, &press);
+                QKeyEvent release(QEvent::KeyRelease, 0, Qt::NoModifier, c);
+                QCoreApplication::sendEvent(window, &release);
+                ++typed;
+                settle(renderer);
+                continue;
+            }
+            const QJsonObject& o = steps[next].o;
+            QJsonObject entry{{QStringLiteral("frame"), frame}, {QStringLiteral("ms"), at}};
+            QString why;
+            const bool ok = runStep(o, at, entry, why);
             if (!ok) {
-                qWarning("burn-the-report: step at %.0f ms: %s", steps[next].at, qPrintable(why));
+                qWarning("burn-the-report: step at %.0f ms: %s", at, qPrintable(why));
                 if (!o.value(QStringLiteral("optional")).toBool()) return 3;
             }
             entry.insert(QStringLiteral("ok"), ok);
@@ -278,14 +309,7 @@ int runCapture(QQuickWindow* window, AppController* app, const CaptureOptions& o
             settle(renderer);
             ++next;
         }
-        while (typed < typing.size() && ms >= typeStart + typed * 1000.0 / kCharsPerSecond) {
-            const QString c(typing.at(typed));
-            QKeyEvent press(QEvent::KeyPress, 0, Qt::NoModifier, c);
-            QCoreApplication::sendEvent(window, &press);
-            QKeyEvent release(QEvent::KeyRelease, 0, Qt::NoModifier, c);
-            QCoreApplication::sendEvent(window, &release);
-            ++typed;
-        }
+        moveTo(ms);
         if (drag.active) {
             const double t = std::clamp((ms - drag.start) / drag.duration, 0.0, 1.0);
             const double e = 1 - std::pow(1 - t, 3);
@@ -295,10 +319,12 @@ int runCapture(QQuickWindow* window, AppController* app, const CaptureOptions& o
                 mouse(window, QEvent::MouseButtonRelease, p, drag.button, Qt::NoButton, drag.mods);
                 drag.active = false;
             }
+            settle(renderer);
         }
-        settle(renderer);
 
+        // Rendering polishes the scene (layouts, positions) as on screen, so it runs with or without frames.
         const QImage image = window->grabWindow();
+        if (!opt.writeFrames) continue;
         const QString path = dir.filePath(QStringLiteral("frame-%1.png").arg(frame, 5, 10, QLatin1Char('0')));
         if (image.isNull() || !image.save(path)) {
             qWarning("burn-the-report: cannot write %s", qPrintable(path));
@@ -309,6 +335,8 @@ int runCapture(QQuickWindow* window, AppController* app, const CaptureOptions& o
     QJsonObject summary{{QStringLiteral("fps"), opt.fps},
                         {QStringLiteral("frames"), frames + 1},
                         {QStringLiteral("events"), log},
+                        {QStringLiteral("asked"), asked},
+                        {QStringLiteral("notices"), notices},
                         {QStringLiteral("guard"), app->guardText()},
                         {QStringLiteral("verified"), app->verified()},
                         {QStringLiteral("failed"), app->failed()},

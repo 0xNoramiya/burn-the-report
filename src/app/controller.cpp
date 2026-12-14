@@ -699,6 +699,7 @@ void AppController::onFailed(const QString& message) {
 void AppController::ask(const QString& text) {
     const QString q = text.trimmed();
     if (q.isEmpty() || !session_ || streaming_) return;
+    emit questionAsked(q);
     if (!firstDone_) {
         setNotice(tr("The workspace is not built yet: send the report first."));
         return;

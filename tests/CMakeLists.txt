@@ -24,6 +24,12 @@ if(BTR_BUILD_APP)
   btr_test(tst_app btr_app btr_appplugin openui::qtplugin Qt6::Quick Qt6::QuickControls2 Qt6::Network)
   target_compile_definitions(tst_app PRIVATE BTR_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   set_tests_properties(tst_app PROPERTIES TIMEOUT 300)
+  # The demo video's script at 1, 10 and 60 fps, run by the app itself.
+  btr_test(tst_capture Qt6::Core)
+  target_compile_definitions(tst_capture PRIVATE BTR_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+                             BTR_APP="$<TARGET_FILE:burn-the-report>")
+  add_dependencies(tst_capture burn-the-report)
+  set_tests_properties(tst_capture PROPERTIES TIMEOUT 900)
 endif()
 
 find_package(Python3 COMPONENTS Interpreter)

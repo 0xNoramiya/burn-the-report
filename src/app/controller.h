@@ -255,6 +255,7 @@ signals:
     void endpointChanged();
     void errorChanged();
     void noticeChanged();
+    void questionAsked(const QString& question);  // every question ask() takes, as typed (trimmed)
     /// A card was activated: the report pane pulses the sentence, the viewer animates.
     void cardActivated(const QString& statementId, const QString& sentenceId);
     /// After a follow-up: the card to bring into view (the first it broke, else the first it added).

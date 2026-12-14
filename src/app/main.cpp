@@ -113,10 +113,12 @@ int main(int argc, char* argv[]) {
     const QCommandLineOption capture(QStringLiteral("capture"), QStringLiteral("Write the window frame by frame to DIR (implies --demo)."), QStringLiteral("DIR"));
     const QCommandLineOption fps(QStringLiteral("fps"), QStringLiteral("Frames per second for --capture."), QStringLiteral("N"), QStringLiteral("60"));
     const QCommandLineOption script(QStringLiteral("script"), QStringLiteral("The --capture script (JSON)."), QStringLiteral("FILE"));
+    const QCommandLineOption noFrames(QStringLiteral("no-frames"),
+                                      QStringLiteral("With --capture: run the script but write only capture.json."));
     const QCommandLineOption bench(QStringLiteral("bench"), QStringLiteral("Scroll synthetic 512 and 1024 series and report frame times."));
     const QCommandLineOption benchJson(QStringLiteral("bench-json"), QStringLiteral("Write --bench results to FILE."), QStringLiteral("FILE"));
     const QCommandLineOption dataDir(QStringLiteral("data-dir"), QStringLiteral("Logs, recordings and settings here instead of app data."), QStringLiteral("DIR"));
-    cli.addOptions({demo, smoke, capture, fps, script, bench, benchJson, dataDir});
+    cli.addOptions({demo, smoke, capture, fps, script, noFrames, bench, benchJson, dataDir});
     cli.addPositionalArgument(QStringLiteral("study"), QStringLiteral("A study folder, DICOMDIR or zip."), QStringLiteral("[study]"));
     cli.addPositionalArgument(QStringLiteral("report"), QStringLiteral("The report: .txt, .pdf or a photo."), QStringLiteral("[report]"));
     cli.process(app);
@@ -172,6 +174,7 @@ int main(int argc, char* argv[]) {
         c.dir = cli.value(capture);
         c.script = cli.value(script);
         c.fps = cli.value(fps).toInt();
+        c.writeFrames = !cli.isSet(noFrames);
         if (c.fps <= 0 || c.fps > 240) {
             std::fprintf(stderr, "--fps must be between 1 and 240\n");
             return 2;
