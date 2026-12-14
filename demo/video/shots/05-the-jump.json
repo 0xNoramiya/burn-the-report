@@ -1,0 +1,44 @@
+{
+  "comment": "Shot 5, the jump: the subdural hematoma card takes the viewer to Se 2 Im 20 in the subdural window; two images and back.",
+  "width": 1920,
+  "height": 1080,
+  "durationMs": 18500,
+  "steps": [
+    {
+      "at": 400,
+      "click": "tryDemo"
+    },
+    {
+      "at": 2400,
+      "click": "confirmRedaction"
+    },
+    {
+      "at": 3600,
+      "click": "sendButton"
+    },
+    {
+      "at": 13500,
+      "click": "findingCard_f1"
+    },
+    {
+      "at": 15500,
+      "wheel": "studyViewport",
+      "steps": 1
+    },
+    {
+      "at": 15900,
+      "wheel": "studyViewport",
+      "steps": 1
+    },
+    {
+      "at": 16600,
+      "wheel": "studyViewport",
+      "steps": -1
+    },
+    {
+      "at": 17000,
+      "wheel": "studyViewport",
+      "steps": -1
+    }
+  ]
+}

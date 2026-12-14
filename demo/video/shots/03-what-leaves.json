@@ -1,0 +1,30 @@
+{
+  "comment": "Shot 3, what leaves: the redaction sheet, the payload inspector, then Send and the whole reply.",
+  "width": 1920,
+  "height": 1080,
+  "durationMs": 19500,
+  "steps": [
+    {
+      "at": 400,
+      "click": "tryDemo"
+    },
+    {
+      "at": 5200,
+      "click": "confirmRedaction"
+    },
+    {
+      "at": 7600,
+      "wheel": "payloadText",
+      "steps": -2
+    },
+    {
+      "at": 8400,
+      "wheel": "payloadText",
+      "steps": 2
+    },
+    {
+      "at": 10000,
+      "click": "sendButton"
+    }
+  ]
+}

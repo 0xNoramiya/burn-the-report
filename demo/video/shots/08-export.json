@@ -1,0 +1,31 @@
+{
+  "comment": "Shot 8, export: the patient view, then the summary PDF. E opens a save dialog, which a capture cannot click, so the script calls exportSummary, the same call the dialog's Save makes.",
+  "width": 1920,
+  "height": 1080,
+  "durationMs": 22500,
+  "steps": [
+    {
+      "at": 400,
+      "click": "tryDemo"
+    },
+    {
+      "at": 2400,
+      "click": "confirmRedaction"
+    },
+    {
+      "at": 3600,
+      "click": "sendButton"
+    },
+    {
+      "at": 13000,
+      "key": "P"
+    },
+    {
+      "at": 19500,
+      "call": "exportSummary",
+      "args": [
+        "/tmp/burn-the-report-summary.pdf"
+      ]
+    }
+  ]
+}

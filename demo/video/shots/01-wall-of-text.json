@@ -1,0 +1,104 @@
+{
+  "comment": "Shot 1, the wall of text: the report pane, scrolled slowly from top to bottom. Nothing is sent.",
+  "width": 1920,
+  "height": 1080,
+  "durationMs": 12500,
+  "steps": [
+    {
+      "at": 400,
+      "click": "tryDemo"
+    },
+    {
+      "at": 2400,
+      "click": "confirmRedaction"
+    },
+    {
+      "at": 3400,
+      "key": "Escape"
+    },
+    {
+      "at": 3500,
+      "hover": "reportList"
+    },
+    {
+      "at": 4200,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 4650,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 5100,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 5550,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 6000,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 6450,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 6900,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 7350,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 7800,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 8250,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 8700,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 9150,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 9600,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 10050,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 10500,
+      "wheel": "reportList",
+      "steps": -1
+    },
+    {
+      "at": 10950,
+      "wheel": "reportList",
+      "steps": -1
+    }
+  ]
+}

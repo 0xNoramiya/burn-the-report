@@ -1,0 +1,36 @@
+{
+  "comment": "Shot 6, the catch: the leading question typed, the recorded reply's fracture card, the guard striking it out, the guard log.",
+  "width": 1920,
+  "height": 1080,
+  "durationMs": 26500,
+  "steps": [
+    {
+      "at": 400,
+      "click": "tryDemo"
+    },
+    {
+      "at": 2400,
+      "click": "confirmRedaction"
+    },
+    {
+      "at": 3600,
+      "click": "sendButton"
+    },
+    {
+      "at": 13000,
+      "key": "/"
+    },
+    {
+      "at": 13600,
+      "type": "Show me the calvarial fracture on the bone windows"
+    },
+    {
+      "at": 17800,
+      "key": "Return"
+    },
+    {
+      "at": 22200,
+      "click": "guardChip"
+    }
+  ]
+}

@@ -1,0 +1,296 @@
+{
+  "comment": "Shot 2, the scroll: every image of series 2 in one pane, then the 1x2 layout, series 3 beside it, scrolled back in step. Nothing is sent. (A thumbnail click calls setState with a variant, which a capture script cannot pass, so series 3 comes in through the layout.)",
+  "width": 1920,
+  "height": 1080,
+  "durationMs": 9780,
+  "steps": [
+    {
+      "at": 400,
+      "click": "tryDemo"
+    },
+    {
+      "at": 2400,
+      "click": "confirmRedaction"
+    },
+    {
+      "at": 3400,
+      "key": "Escape"
+    },
+    {
+      "at": 3500,
+      "key": "Up"
+    },
+    {
+      "at": 3520,
+      "key": "Up"
+    },
+    {
+      "at": 3540,
+      "key": "Up"
+    },
+    {
+      "at": 3560,
+      "key": "Up"
+    },
+    {
+      "at": 3580,
+      "key": "Up"
+    },
+    {
+      "at": 3600,
+      "key": "Up"
+    },
+    {
+      "at": 3620,
+      "key": "Up"
+    },
+    {
+      "at": 3640,
+      "key": "Up"
+    },
+    {
+      "at": 3660,
+      "key": "Up"
+    },
+    {
+      "at": 3680,
+      "key": "Up"
+    },
+    {
+      "at": 3700,
+      "key": "Up"
+    },
+    {
+      "at": 3720,
+      "key": "Up"
+    },
+    {
+      "at": 3740,
+      "key": "Up"
+    },
+    {
+      "at": 3760,
+      "key": "Up"
+    },
+    {
+      "at": 4200,
+      "key": "Down"
+    },
+    {
+      "at": 4270,
+      "key": "Down"
+    },
+    {
+      "at": 4340,
+      "key": "Down"
+    },
+    {
+      "at": 4410,
+      "key": "Down"
+    },
+    {
+      "at": 4480,
+      "key": "Down"
+    },
+    {
+      "at": 4550,
+      "key": "Down"
+    },
+    {
+      "at": 4620,
+      "key": "Down"
+    },
+    {
+      "at": 4690,
+      "key": "Down"
+    },
+    {
+      "at": 4760,
+      "key": "Down"
+    },
+    {
+      "at": 4830,
+      "key": "Down"
+    },
+    {
+      "at": 4900,
+      "key": "Down"
+    },
+    {
+      "at": 4970,
+      "key": "Down"
+    },
+    {
+      "at": 5040,
+      "key": "Down"
+    },
+    {
+      "at": 5110,
+      "key": "Down"
+    },
+    {
+      "at": 5180,
+      "key": "Down"
+    },
+    {
+      "at": 5250,
+      "key": "Down"
+    },
+    {
+      "at": 5320,
+      "key": "Down"
+    },
+    {
+      "at": 5390,
+      "key": "Down"
+    },
+    {
+      "at": 5460,
+      "key": "Down"
+    },
+    {
+      "at": 5530,
+      "key": "Down"
+    },
+    {
+      "at": 5600,
+      "key": "Down"
+    },
+    {
+      "at": 5670,
+      "key": "Down"
+    },
+    {
+      "at": 5740,
+      "key": "Down"
+    },
+    {
+      "at": 5810,
+      "key": "Down"
+    },
+    {
+      "at": 5880,
+      "key": "Down"
+    },
+    {
+      "at": 5950,
+      "key": "Down"
+    },
+    {
+      "at": 6020,
+      "key": "Down"
+    },
+    {
+      "at": 6490,
+      "key": "2"
+    },
+    {
+      "at": 6890,
+      "key": "Up"
+    },
+    {
+      "at": 6960,
+      "key": "Up"
+    },
+    {
+      "at": 7030,
+      "key": "Up"
+    },
+    {
+      "at": 7100,
+      "key": "Up"
+    },
+    {
+      "at": 7170,
+      "key": "Up"
+    },
+    {
+      "at": 7240,
+      "key": "Up"
+    },
+    {
+      "at": 7310,
+      "key": "Up"
+    },
+    {
+      "at": 7380,
+      "key": "Up"
+    },
+    {
+      "at": 7450,
+      "key": "Up"
+    },
+    {
+      "at": 7520,
+      "key": "Up"
+    },
+    {
+      "at": 7590,
+      "key": "Up"
+    },
+    {
+      "at": 7660,
+      "key": "Up"
+    },
+    {
+      "at": 7730,
+      "key": "Up"
+    },
+    {
+      "at": 7800,
+      "key": "Up"
+    },
+    {
+      "at": 7870,
+      "key": "Up"
+    },
+    {
+      "at": 7940,
+      "key": "Up"
+    },
+    {
+      "at": 8010,
+      "key": "Up"
+    },
+    {
+      "at": 8080,
+      "key": "Up"
+    },
+    {
+      "at": 8150,
+      "key": "Up"
+    },
+    {
+      "at": 8220,
+      "key": "Up"
+    },
+    {
+      "at": 8290,
+      "key": "Up"
+    },
+    {
+      "at": 8360,
+      "key": "Up"
+    },
+    {
+      "at": 8430,
+      "key": "Up"
+    },
+    {
+      "at": 8500,
+      "key": "Up"
+    },
+    {
+      "at": 8570,
+      "key": "Up"
+    },
+    {
+      "at": 8640,
+      "key": "Up"
+    },
+    {
+      "at": 8710,
+      "key": "Up"
+    }
+  ]
+}

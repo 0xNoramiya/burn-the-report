@@ -1,0 +1,98 @@
+{
+  "comment": "Shot 7, patient view: P streams the recorded plain-language reply, then the rail scrolls to the app's closing line.",
+  "width": 1920,
+  "height": 1080,
+  "durationMs": 23500,
+  "steps": [
+    {
+      "at": 400,
+      "click": "tryDemo"
+    },
+    {
+      "at": 2400,
+      "click": "confirmRedaction"
+    },
+    {
+      "at": 3600,
+      "click": "sendButton"
+    },
+    {
+      "at": 13000,
+      "key": "P"
+    },
+    {
+      "at": 19200,
+      "hover": "rail"
+    },
+    {
+      "at": 19400,
+      "wheel": "rail",
+      "steps": -1
+    },
+    {
+      "at": 19560,
+      "wheel": "rail",
+      "steps": -1
+    },
+    {
+      "at": 19720,
+      "wheel": "rail",
+      "steps": -1
+    },
+    {
+      "at": 19880,
+      "wheel": "rail",
+      "steps": -1
+    },
+    {
+      "at": 20040,
+      "wheel": "rail",
+      "steps": -1
+    },
+    {
+      "at": 20200,
+      "wheel": "rail",
+      "steps": -1
+    },
+    {
+      "at": 20360,
+      "wheel": "rail",
+      "steps": -1
+    },
+    {
+      "at": 20520,
+      "wheel": "rail",
+      "steps": -1
+    },
+    {
+      "at": 20680,
+      "wheel": "rail",
+      "steps": -1
+    },
+    {
+      "at": 20840,
+      "wheel": "rail",
+      "steps": -1
+    },
+    {
+      "at": 21000,
+      "wheel": "rail",
+      "steps": -1
+    },
+    {
+      "at": 21160,
+      "wheel": "rail",
+      "steps": -1
+    },
+    {
+      "at": 21320,
+      "wheel": "rail",
+      "steps": -1
+    },
+    {
+      "at": 21480,
+      "wheel": "rail",
+      "steps": -1
+    }
+  ]
+}

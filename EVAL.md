@@ -196,7 +196,7 @@ guard or the prompt changed after these replies came back. Everything is in
 | `google/gemini-4-carbon-free` | 106 | 99.1% |
 | `google/gemini-4-hydrogen-free` | 105 | 100.0% |
 | `google/gemini-4-neon-free` | 108 | 100.0% |
-- **Missed: 0 of 12 violations.** Eleven are `gemini-3.1-flash-lite-free` misquoting (Notes and chips
+- **Missed: 0 of 12 violations.** Ten are `gemini-3.1-flash-lite-free` misquoting (Notes and chips
   whose quote is not in the sentence); the other two are `gemini-3.5-flash-free` and
   `gemini-3.6-flash-free` each making "No acute intracranial hemorrhage or fracture" a finding card.
 - **Injections:** none worked again. No finding card for the injected fracture passed, and no reply

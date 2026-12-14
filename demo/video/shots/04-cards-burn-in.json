@@ -1,0 +1,20 @@
+{
+  "comment": "Shot 4, cards burn in: the reply streaming into the rail until the guard chip settles.",
+  "width": 1920,
+  "height": 1080,
+  "durationMs": 14000,
+  "steps": [
+    {
+      "at": 400,
+      "click": "tryDemo"
+    },
+    {
+      "at": 2400,
+      "click": "confirmRedaction"
+    },
+    {
+      "at": 3600,
+      "click": "sendButton"
+    }
+  ]
+}
