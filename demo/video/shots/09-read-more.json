@@ -2,7 +2,7 @@
   "comment": "Shot 9, read more: the subdural hematoma term is explained, then looked up on Google Scholar through Monid. The sheet shows the exact bytes first; the demo replays a recorded Monid run.",
   "width": 1920,
   "height": 1080,
-  "durationMs": 23000,
+  "durationMs": 23500,
   "steps": [
     {
       "at": 400,
@@ -25,7 +25,7 @@
       "click": "lookupScholar_subdural hematoma"
     },
     {
-      "at": 17800,
+      "at": 18600,
       "click": "lookupSendButton"
     }
   ]

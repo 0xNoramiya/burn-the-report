@@ -48,11 +48,11 @@ Download the app for your system, then run it with `--demo`. The demo needs no k
 synthetic head CT (a phantom with a subdural hematoma), a fictional report, and replies recorded from
 a real model.
 
-| System | Download (v0.1.1) | Run the demo |
+| System | Download (v0.1.2) | Run the demo |
 | --- | --- | --- |
-| Linux (x86-64) | [burn-the-report-linux-x86_64.AppImage](https://github.com/0xNoramiya/burn-the-report/releases/download/v0.1.1/burn-the-report-linux-x86_64.AppImage) | `chmod +x burn-the-report-linux-x86_64.AppImage && ./burn-the-report-linux-x86_64.AppImage --demo` |
-| macOS (Apple silicon) | [burn-the-report-macos.zip](https://github.com/0xNoramiya/burn-the-report/releases/download/v0.1.1/burn-the-report-macos.zip) | `unzip burn-the-report-macos.zip && open burn-the-report.app --args --demo` |
-| Windows (x64) | [burn-the-report-windows-x64.zip](https://github.com/0xNoramiya/burn-the-report/releases/download/v0.1.1/burn-the-report-windows-x64.zip) | `tar -xf burn-the-report-windows-x64.zip && .\burn-the-report\burn-the-report.exe --demo` |
+| Linux (x86-64) | [burn-the-report-linux-x86_64.AppImage](https://github.com/0xNoramiya/burn-the-report/releases/download/v0.1.2/burn-the-report-linux-x86_64.AppImage) | `chmod +x burn-the-report-linux-x86_64.AppImage && ./burn-the-report-linux-x86_64.AppImage --demo` |
+| macOS (Apple silicon) | [burn-the-report-macos.zip](https://github.com/0xNoramiya/burn-the-report/releases/download/v0.1.2/burn-the-report-macos.zip) | `unzip burn-the-report-macos.zip && open burn-the-report.app --args --demo` |
+| Windows (x64) | [burn-the-report-windows-x64.zip](https://github.com/0xNoramiya/burn-the-report/releases/download/v0.1.2/burn-the-report-windows-x64.zip) | `tar -xf burn-the-report-windows-x64.zip && .\burn-the-report\burn-the-report.exe --demo` |
 
 The macOS app is not notarized: the first time, right-click it in Finder and choose **Open**. Each
 package is smoke-tested in CI with `--demo --smoke` before it is published. All releases:
@@ -63,6 +63,10 @@ Press **/** to ask: the demo lists the questions it has recorded replies for. On
 "Show me the calvarial fracture on the bone windows": the report says there is none, the recorded
 model makes a card anyway, and the guard strikes it out. That card is the demo's only intentional
 failure; everything else, the patient view (**P**) included, is verified.
+
+Click **? subdural hematoma** on a card to get the term explained (or press **/** and ask what
+midline shift means), then **Wikipedia** or **Google Scholar** under **Read more**. The demo shows
+the exact request, sends nothing, and replays a Monid lookup recorded with those exact bytes.
 
 ### Build from source
 
