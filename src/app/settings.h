@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-// Settings, in the OS app-data folder (settings.ini). The API key is never written there: it lives
-// in the OS keychain through QtKeychain, or comes from OPENUI_API_KEY for development and CI.
+// Settings, in the OS app-data folder (settings.ini). The API keys are never written there: they live
+// in the OS keychain through QtKeychain, or come from OPENUI_API_KEY and MONID_API_KEY for development
+// and CI.
 #pragma once
 
 #include <QtQml/qqmlregistration.h>
@@ -27,6 +28,10 @@ class AppSettings : public QObject {
     Q_PROPERTY(bool keyFromEnvironment READ keyFromEnvironment CONSTANT)
     Q_PROPERTY(bool local READ local NOTIFY changed)
     Q_PROPERTY(QString keychainError READ keychainError NOTIFY keyChanged)
+    // Monid (term lookups): its own key, and where its API is (tests point it at a loopback server).
+    Q_PROPERTY(bool hasMonidKey READ hasMonidKey NOTIFY keyChanged)
+    Q_PROPERTY(bool monidKeyFromEnvironment READ monidKeyFromEnvironment CONSTANT)
+    Q_PROPERTY(QString monidBaseUrl READ monidBaseUrl WRITE setMonidBaseUrl NOTIFY changed)
     Q_PROPERTY(QString folder READ folder CONSTANT)
     Q_PROPERTY(QString defaultModel READ defaultModel CONSTANT)
     Q_PROPERTY(QString faithfulModel READ faithfulModel CONSTANT)
@@ -61,7 +66,15 @@ public:
     /// Stores the key in the keychain (and uses it at once).
     Q_INVOKABLE void setApiKey(const QString& key);
     Q_INVOKABLE void clearApiKey();
-    /// Reads the key from the keychain; `keyChanged` when done.
+    [[nodiscard]] bool hasMonidKey() const { return !monidKey_.isEmpty(); }
+    [[nodiscard]] bool monidKeyFromEnvironment() const { return monidFromEnvironment_; }
+    [[nodiscard]] QString monidKey() const { return monidKey_; }
+    [[nodiscard]] QString monidBaseUrl() const;
+    void setMonidBaseUrl(const QString& v);
+    Q_INVOKABLE void setMonidKey(const QString& key);
+    Q_INVOKABLE void clearMonidKey();
+
+    /// Reads the keys from the keychain; `keyChanged` when each is done.
     void loadKey();
     /// Whether the keychain is used at all (tests and --demo turn it off).
     void setKeychainEnabled(bool on) { keychain_ = on; }
@@ -76,6 +89,8 @@ private:
     std::unique_ptr<QSettings> s_;
     QString key_;
     bool fromEnvironment_ = false;
+    QString monidKey_;
+    bool monidFromEnvironment_ = false;
     bool keychain_ = true;
     QString keychainError_;
 };

@@ -1,8 +1,9 @@
 # Privacy
 
 Burn the Report sends one thing off the machine: the redacted report text and a short series index, to
-the model endpoint you configure, when you press **Send**. Everything else stays local. With a local
-endpoint, nothing leaves at all.
+the model endpoint you configure, when you press **Send**. With a local endpoint, nothing of the report
+leaves at all. The one other request is a **Monid lookup**, and only when you ask for one: a single
+term, shown byte for byte first (below). Everything else stays local.
 
 ## What is sent
 
@@ -50,6 +51,8 @@ left alone (measurements, series and image numbers, vertebral levels, doses, rat
 | --- | --- | --- |
 | Settings (endpoint, model, theme, presets) | the app's data folder (`QStandardPaths::AppDataLocation`), `settings.ini` | No |
 | API key | the system keychain (QtKeychain), or `OPENUI_API_KEY` in the environment | Never written to a file |
+| Monid key | the system keychain, or `MONID_API_KEY` in the environment | Never written to a file |
+| Monid lookups | memory only, until the report is closed | No: a term and what Wikipedia or Google Scholar said about it |
 | Guard log | `logs/guard.jsonl` in the data folder | No: quotes come from the redacted text |
 | Recordings of model exchanges (on by default, can be switched off) | `recordings/` in the data folder | No: made from the redacted payload |
 | Pins and reviewed marks | a sidecar file beside the study, or in the data folder for a read-only disc | No: card ids and image numbers |
@@ -60,9 +63,39 @@ MRN, accession number, date of birth, exam date and referring physician, through
 (first reply, follow-ups, patient view, an export) against a loopback endpoint. It then searches every
 byte the endpoint received and every file the app wrote, PDF text included, for each of those values.
 
+## Monid lookups
+
+Under a verified Explainer card, **Read more** offers Wikipedia and Google Scholar. They run through
+[Monid](https://monid.ai), which charges a prepaid wallet per call (about $0.00015 a lookup, from Monid's
+provider Litescrape). What a lookup sends:
+
+```
+POST https://api.monid.ai/v1/run
+{"endpoint":"/wikipedia/article","input":{"queryParams":{"language":"en","title":"subdural hematoma"}},"maxCost":0.001,"provider":"litescrape","tag":"burn-the-report"}
+```
+
+- **The term only.** It must be the term of a Term or Explainer card the guard verified, which means
+  it is, word for word, in a redacted sentence of the report. It may hold only letters, spaces,
+  hyphens and apostrophes, at most 60 characters and six words: no digits, so no sizes, dates, image
+  or record numbers (`monid::termAllowed`). The sentence around it is never sent.
+- **Shown first.** A sheet shows the URL, the exact bytes and the price. Nothing is sent until you
+  confirm. `tst_app::monidLookupSendsOnlyTheTerm` checks that the bytes Monid receives are the bytes
+  the sheet showed, and that the query holds the term and nothing else.
+- **Capped.** Each run carries `maxCost` ($0.001): Monid refuses a run estimated above it. An
+  idempotency key makes sure a retry is never charged twice.
+- **Marked.** What comes back is shown under the card as plain text, labelled "Not from the report.
+  Not checked by the guard." It is not in the PDF export. Its links open in your browser only when
+  you click them, and only `http` and `https` links are kept.
+- **Who sees the term.** Monid, its provider Litescrape, and Wikipedia or Google Scholar. Monid's
+  terms and privacy policy apply to them. If even a term from your report should not leave, don't
+  press **Read more**.
+- **The demo** replays lookups recorded from Monid with the same bytes, and sends nothing.
+
 ## Network
 
 - The model client talks to one URL, the configured endpoint. Redirects are refused (`tst_app`).
+- The Monid client talks to `api.monid.ai` only, when you confirm a lookup. Redirects are refused
+  (`tst_monid`).
 - The interface (QML) has no network access: a custom network factory refuses every request, counts it
   and logs it. `--smoke` and `tst_app` require the count to be zero.
 - There is no telemetry, no update check and no crash reporting.

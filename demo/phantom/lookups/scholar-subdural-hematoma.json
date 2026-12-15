@@ -1,0 +1,132 @@
+{
+ "runId": "01M9VGEBYJFPFM7M87NXEFGYW3",
+ "provider": "litescrape",
+ "endpoint": "/google/scholar",
+ "tag": "burn-the-report",
+ "tenantId": "main",
+ "status": "COMPLETED",
+ "outputSizeBytes": 2902,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0.00015,
+   "currency": "USD"
+  }
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 150,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-15T00:08:10.385Z",
+ "completedAt": "2026-12-15T00:08:27.823Z",
+ "hints": {
+  "retrieve the response later": "curl https://api.monid.ai/v1/runs/01M9VGEBYJFPFM7M87NXEFGYW3 -H 'Authorization: Bearer <API_KEY>'"
+ },
+ "output": {
+  "search_parameters": {
+   "q": "subdural hematoma",
+   "hl": "en",
+   "sort": "relevance",
+   "page": 1,
+   "limit": 3
+  },
+  "articles": [
+   {
+    "position": 1,
+    "title": "Acute subdural hematoma : morbidity, mortality, and operative timing",
+    "link": "https://thejns.org/view/journals/j-neurosurg/74/2/article-p212.xml",
+    "authors": [
+     {
+      "name": "JE Wilberger",
+      "profile_url": null
+     },
+     {
+      "name": "M Harris",
+      "profile_url": null
+     },
+     {
+      "name": "DL Diamond",
+      "profile_url": null
+     }
+    ],
+    "publication_info": "JE Wilberger, M Harris, DL Diamond - Journal of neurosurgery, 1991 - thejns.org",
+    "snippet": "… to operative evacuation of the acute subdural hematoma in regard to outcome … subdural hematoma , the extent of primary underlying brain injury is more important than the subdural clot …",
+    "cited_by_count": 640,
+    "cited_by_url": "https://scholar.google.com/scholar?cites=931668116534383154&hl=en",
+    "versions_count": 8,
+    "versions_url": "https://scholar.google.com/scholar?cluster=931668116534383154&hl=en",
+    "full_text_url": null
+   },
+   {
+    "position": 2,
+    "title": "Surgical management of acute subdural hematomas",
+    "link": "https://academic.oup.com/neurosurgery/article-pdf/58/suppl_3/S2-16/32569818/neurosurgery-58-suppl_3-s2-16.pdf",
+    "authors": [
+     {
+      "name": "MR Bullock",
+      "profile_url": null
+     },
+     {
+      "name": "R Chesnut",
+      "profile_url": "https://scholar.google.com/citations?user=bImnZhoAAAAJ"
+     },
+     {
+      "name": "J Ghajar",
+      "profile_url": null
+     },
+     {
+      "name": "D Gordon",
+      "profile_url": null
+     }
+    ],
+    "publication_info": "MR Bullock, R Chesnut , J Ghajar, D Gordon… - …, 2006 - academic.oup.com",
+    "snippet": "Indications for Surgery An acute subdural hematoma (SDH) with a thickness greater than 10 mm or a midline shift greater than 5 mm on computed tomographic (CT) scan should be …",
+    "cited_by_count": 1595,
+    "cited_by_url": "https://scholar.google.com/scholar?cites=16199740771023678007&hl=en",
+    "versions_count": 23,
+    "versions_url": "https://scholar.google.com/scholar?cluster=16199740771023678007&hl=en",
+    "full_text_url": "https://seattleneurosciences.com/wp-content/uploads/2017/10/Surgical-Management-of-Acute-Epidural-Hematomas.pdf"
+   },
+   {
+    "position": 3,
+    "title": "Subdural hematoma",
+    "link": "https://www.ncbi.nlm.nih.gov/sites/books/NBK532970/",
+    "authors": [
+     {
+      "name": "L Pierre",
+      "profile_url": null
+     },
+     {
+      "name": "C Julien",
+      "profile_url": null
+     },
+     {
+      "name": "K Margetis",
+      "profile_url": null
+     }
+    ],
+    "publication_info": "L Pierre, C Julien, K Margetis… - StatPearls [Internet], 2026 - ncbi.nlm.nih.gov",
+    "snippet": "… Subdural hematoma results from bleeding between the dura … , subacute, and chronic subdural hematomas , as well as the … competence in identifying subdural hematoma , recognizing …",
+    "cited_by_count": 64,
+    "cited_by_url": "https://scholar.google.com/scholar?cites=10238590347931472317&hl=en",
+    "versions_count": 5,
+    "versions_url": "https://scholar.google.com/scholar?cluster=10238590347931472317&hl=en",
+    "full_text_url": "https://www.ncbi.nlm.nih.gov/sites/books/NBK532970/"
+   }
+  ],
+  "pagination": {
+   "has_more": true,
+   "next_page": 2,
+   "next_page_token": null
+  },
+  "billed": true
+ }
+}

@@ -1,0 +1,144 @@
+{
+ "runId": "01M9VGEYVMC88GMDA3CK1TSMSA",
+ "provider": "litescrape",
+ "endpoint": "/google/scholar",
+ "tag": "burn-the-report",
+ "tenantId": "main",
+ "status": "COMPLETED",
+ "outputSizeBytes": 3323,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0.00015,
+   "currency": "USD"
+  }
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 150,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-15T00:08:30.282Z",
+ "completedAt": "2026-12-15T00:08:41.025Z",
+ "hints": {
+  "retrieve the response later": "curl https://api.monid.ai/v1/runs/01M9VGEYVMC88GMDA3CK1TSMSA -H 'Authorization: Bearer <API_KEY>'"
+ },
+ "output": {
+  "search_parameters": {
+   "q": "midline shift",
+   "hl": "en",
+   "sort": "relevance",
+   "page": 1,
+   "limit": 3
+  },
+  "articles": [
+   {
+    "position": 1,
+    "title": "Brain midline shift measurement and its automation: a review of techniques and algorithms",
+    "link": "https://onlinelibrary.wiley.com/doi/abs/10.1155/2018/4303161",
+    "authors": [
+     {
+      "name": "CC Liao",
+      "profile_url": null
+     },
+     {
+      "name": "YF Chen",
+      "profile_url": null
+     },
+     {
+      "name": "F Xiao",
+      "profile_url": "https://scholar.google.com/citations?user=xcMg8mkAAAAJ"
+     }
+    ],
+    "publication_info": "CC Liao, YF Chen, F Xiao - International journal of biomedical …, 2018 - Wiley Online Library",
+    "snippet": "… relative to the ideal midline (iML) on … midline structure from the iML is termed midline shift (MLS). Since symmetry plays a key role in radiologic evaluation of the brain, any shift of midline …",
+    "cited_by_count": 141,
+    "cited_by_url": "https://scholar.google.com/scholar?cites=15058445239948753489&hl=en",
+    "versions_count": 11,
+    "versions_url": "https://scholar.google.com/scholar?cluster=15058445239948753489&hl=en",
+    "full_text_url": "https://onlinelibrary.wiley.com/doi/pdf/10.1155/2018/4303161"
+   },
+   {
+    "position": 2,
+    "title": "Automatic recognition of midline shift on brain CT images",
+    "link": "https://www.sciencedirect.com/science/article/pii/S0010482510000065",
+    "authors": [
+     {
+      "name": "CC Liao",
+      "profile_url": null
+     },
+     {
+      "name": "F Xiao",
+      "profile_url": "https://scholar.google.com/citations?user=xcMg8mkAAAAJ"
+     },
+     {
+      "name": "JM Wong",
+      "profile_url": null
+     },
+     {
+      "name": "IJ Chiang",
+      "profile_url": null
+     }
+    ],
+    "publication_info": "CC Liao, F Xiao , JM Wong, IJ Chiang - Computers in biology and medicine, 2010 - Elsevier",
+    "snippet": "… This paper presents the automatic recognition of the deformed midline and measurement of midline shift systematically in a significant number of real pathological images. Our method …",
+    "cited_by_count": 53,
+    "cited_by_url": "https://scholar.google.com/scholar?cites=16485944582314569769&hl=en",
+    "versions_count": 8,
+    "versions_url": "https://scholar.google.com/scholar?cluster=16485944582314569769&hl=en",
+    "full_text_url": null
+   },
+   {
+    "position": 3,
+    "title": "Automatic detection and quantification of brain midline shift using anatomical marker model",
+    "link": "https://www.sciencedirect.com/science/article/pii/S0895611113001602",
+    "authors": [
+     {
+      "name": "R Liu",
+      "profile_url": null
+     },
+     {
+      "name": "S Li",
+      "profile_url": null
+     },
+     {
+      "name": "B Su",
+      "profile_url": "https://scholar.google.com/citations?user=ymlKC0EAAAAJ"
+     },
+     {
+      "name": "CL Tan",
+      "profile_url": "https://scholar.google.com/citations?user=nmFSOaEAAAAJ"
+     },
+     {
+      "name": "TY Leong",
+      "profile_url": "https://scholar.google.com/citations?user=GJXdZuwAAAAJ"
+     },
+     {
+      "name": "BC Pang",
+      "profile_url": null
+     }
+    ],
+    "publication_info": "R Liu, S Li, B Su , CL Tan , TY Leong , BC Pang… - … Medical Imaging and …, 2014 - Elsevier",
+    "snippet": "… Based on the anatomical midline shift markers in Section 3.1, we propose a midline shift detection algorithm: the anatomical marker model. The workflow of anatomical marker model is …",
+    "cited_by_count": 40,
+    "cited_by_url": "https://scholar.google.com/scholar?cites=16632681608094127768&hl=en",
+    "versions_count": 8,
+    "versions_url": "https://scholar.google.com/scholar?cluster=16632681608094127768&hl=en",
+    "full_text_url": "https://www.academia.edu/download/68077477/j.compmedimag.2013.11.00120210713-10513-1w5dc5b.pdf"
+   }
+  ],
+  "pagination": {
+   "has_more": true,
+   "next_page": 2,
+   "next_page_token": null
+  },
+  "billed": true
+ }
+}

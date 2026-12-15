@@ -19,6 +19,8 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QTcpServer>
+
+#include "fakemonid.h"
 #include <QTcpSocket>
 
 #include "app/controller.h"
@@ -146,6 +148,7 @@ class TestApp : public QObject {
     Q_OBJECT
     QTemporaryDir data;
     FakeEndpoint endpoint, elsewhere;
+    FakeMonid monid;
     UrlTrap trap;
     std::unique_ptr<QQmlApplicationEngine> engine;
     LocalOnlyNetworkFactory network;
@@ -181,6 +184,7 @@ private slots:
         QVERIFY(data.isValid());
         QVERIFY(endpoint.listen());
         QVERIFY(elsewhere.listen());
+        QVERIFY(monid.listen());
         QDesktopServices::setUrlHandler(QStringLiteral("http"), &trap, "open");
         QDesktopServices::setUrlHandler(QStringLiteral("https"), &trap, "open");
         QDesktopServices::setUrlHandler(QStringLiteral("file"), &trap, "open");
@@ -454,6 +458,51 @@ private slots:
         app->dismissError();
     }
 
+    // Monid: a verified term, after the sheet showed the exact bytes. Only the term leaves, and the
+    // model is not asked.
+    void monidLookupSendsOnlyTheTerm() {
+        app->settings()->setMonidBaseUrl(monid.base());
+        app->settings()->setMonidKey(QStringLiteral("test-monid-key"));
+        const int modelRequests = endpoint.requests.size();
+        QString explainer, finding;
+        for (const cards::Assessed& a : app->assessment().cards) {
+            if (a.component == QLatin1String("Explainer") && a.verdict.passed && a.card.quote == QLatin1String("midline shift"))
+                explainer = a.statementId;
+            if (a.component == QLatin1String("FindingCard") && a.verdict.passed && finding.isEmpty()) finding = a.statementId;
+        }
+        QVERIFY(!explainer.isEmpty());
+        QVERIFY(!finding.isEmpty());
+
+        // Not a term, not a source: refused, nothing shown, nothing sent.
+        app->prepareLookup(QStringLiteral("wikipedia"), finding);
+        QVERIFY(app->lookupDraft().isEmpty());
+        QVERIFY(!app->notice().isEmpty());
+        app->prepareLookup(QStringLiteral("elsewhere"), explainer);
+        QVERIFY(app->lookupDraft().isEmpty());
+
+        monid.reply(200, FakeMonid::file(QStringLiteral(BTR_SOURCE_DIR "/demo/phantom/lookups/wikipedia-midline-shift.json")));
+        app->prepareLookup(QStringLiteral("wikipedia"), explainer);
+        const QVariantMap draft = app->lookupDraft();
+        QCOMPARE(draft.value(QStringLiteral("term")).toString(), QStringLiteral("midline shift"));
+        QCOMPARE(monid.requests.size(), 0);  // shown, not sent
+        QQuickItem* send = nullptr;
+        QTRY_VERIFY((send = item(QStringLiteral("lookupSendButton"))) && send->isVisible());
+        clickItem(send, QPointF(send->width() / 2, send->height() / 2));
+        QTRY_COMPARE(app->lookups().value(QStringLiteral("wikipedia:midline shift")).toMap().value(QStringLiteral("state")).toString(),
+                     QStringLiteral("done"));
+        QVERIFY(app->lookupDraft().isEmpty());
+        QCOMPARE(monid.requests.size(), 1);
+        QCOMPARE(monid.requests.first().body, draft.value(QStringLiteral("body")).toString().toUtf8());
+        QVERIFY(monid.requests.first().head.toLower().contains("authorization: bearer test-monid-key"));
+        const QJsonObject query = QJsonDocument::fromJson(monid.requests.first().body)
+                                      .object().value(QStringLiteral("input")).toObject().value(QStringLiteral("queryParams")).toObject();
+        QCOMPARE(query.keys(), (QStringList{QStringLiteral("language"), QStringLiteral("title")}));
+        QCOMPARE(query.value(QStringLiteral("title")).toString(), QStringLiteral("midline shift"));
+        QTRY_VERIFY(item(QStringLiteral("lookupResult_wikipedia")) && item(QStringLiteral("lookupResult_wikipedia"))->isVisible());
+        QCOMPARE(endpoint.requests.size(), modelRequests);
+        QCOMPARE(trap.opened.size(), 0);  // nothing opened in the browser by itself
+    }
+
     // Nothing identifying left the machine or was written down. The fixture's header is in the
     // report the app read; every byte the endpoint received and every file the app wrote is searched.
     void identifiersNeverLeaveOrPersist() {
@@ -464,6 +513,12 @@ private slots:
         for (const char* phi : kPhi) QVERIFY2(app->transcription().contains(QLatin1String(phi)), phi);
 
         QVERIFY(endpoint.requests.size() >= 5);
+        QCOMPARE(monid.requests.size(), 1);
+        for (const FakeMonid::Request& r : std::as_const(monid.requests))
+            for (const char* phi : kPhi) {
+                QVERIFY2(!r.body.contains(phi), phi);
+                QVERIFY2(!r.head.contains(phi), phi);
+            }
         for (const FakeEndpoint::Request& r : std::as_const(endpoint.requests))
             for (const char* phi : kPhi) {
                 QVERIFY2(!r.body.contains(phi), phi);

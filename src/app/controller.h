@@ -19,6 +19,7 @@
 #include "llm/client.h"
 #include "llm/payload.h"
 #include "llm/recording.h"
+#include "monid/lookup.h"
 #include "openui/session.h"
 #include "settings.h"
 #include "viewer/slicesource.h"
@@ -105,6 +106,12 @@ class AppController : public QObject {
     // would type them (not the app's own "Patient view" or a Term's "Explain ...").
     Q_PROPERTY(QStringList demoQuestions READ demoQuestions NOTIFY audienceChanged)  // the app's line under patient text
     Q_PROPERTY(QString guardLogFolder READ guardLogFolder CONSTANT)
+    // Monid lookups. lookups: "<source>:<term>" -> {state: loading|done|failed, source, sourceName,
+    // term, title, link, text, papers: [{title, link, info, citedBy}], error, cost}. lookupDraft: the
+    // request waiting to be confirmed, {source, sourceName, term, url, body, bytes, price}; empty when
+    // there is none.
+    Q_PROPERTY(QVariantMap lookups READ lookups NOTIFY lookupsChanged)
+    Q_PROPERTY(QVariantMap lookupDraft READ lookupDraft NOTIFY lookupsChanged)
 
 public:
     struct Options {
@@ -183,6 +190,8 @@ public:
     [[nodiscard]] QString notice() const { return notice_; }
     [[nodiscard]] QString closingLine() const;
     [[nodiscard]] QString guardLogFolder() const;
+    [[nodiscard]] QVariantMap lookups() const { return lookups_; }
+    [[nodiscard]] QVariantMap lookupDraft() const { return lookupDraft_; }
 
     // ── import and ingest ──
     Q_INVOKABLE void openStudy(const QString& pathOrUrl);
@@ -225,6 +234,12 @@ public:
     Q_INVOKABLE QVariantMap cardInfo(const QString& statementId) const;
     Q_INVOKABLE QString sentenceText(const QString& sentenceId) const;
     Q_INVOKABLE void reset();
+    // ── Monid lookups ──
+    /// Shows what a lookup of a verified Term's or Explainer's term would send (`source`: wikipedia,
+    /// scholar). Nothing is sent until confirmLookup().
+    Q_INVOKABLE void prepareLookup(const QString& source, const QString& statementId);
+    Q_INVOKABLE void confirmLookup();
+    Q_INVOKABLE void cancelLookup();
 
     // For tests, the CLI and the capture script
     [[nodiscard]] const cards::Assessment& assessment() const { return assessment_; }
@@ -235,7 +250,10 @@ public:
     /// Loads a study synchronously (the demo, tests).
     bool loadStudyNow(const QString& path, QString* error);
     /// The demo's replay, driven from outside by a virtual clock (--capture).
-    void setVirtualClock(bool on) { virtualClock_ = on; }
+    void setVirtualClock(bool on) {
+        virtualClock_ = on;
+        monid_.setVirtualClock(on);
+    }
     void advanceReplay(qint64 ms);
     [[nodiscard]] bool replaying() const { return replayer_ != nullptr && !replayer_->done(); }
 
@@ -267,6 +285,7 @@ signals:
     /// The stream ended and the final guard pass ran.
     void settled();
     void exported(const QString& path);
+    void lookupsChanged();
 
 private:
     enum class Kind { First, FollowUp, Correction, PatientView };
@@ -344,6 +363,11 @@ private:
     QVariantMap state_;
     QVariantMap pins_, reviewed_;
     QString guardLog_;
+
+    monid::Client monid_;
+    monid::Request lookupRequest_;  // what lookupDraft_ shows, byte for byte
+    QVariantMap lookups_, lookupDraft_;
+    void onLookup(const monid::Result& r);
 };
 
 }  // namespace btr

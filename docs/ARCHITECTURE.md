@@ -39,6 +39,7 @@ viewer, and a guard checks every card against the report while it streams.
 | `src/study`, `src/imaging` | `btr_dicom` | Structure check, import, sorting, decode, presets, the series index, the phantom writer | GDCM |
 | `src/viewer` | `btr_viewer` (QML module `BurnTheReport.Viewer`) | `StudyViewport`, `SlicePane`, slice cache, thumbnails, orientation | Qt Quick, `imaging` |
 | `src/llm` | `btr_llm` | The payload, the streaming client, recordings and replay | Qt Network |
+| `src/monid` | `btr_monid` | Term lookups through Monid: the term check, the exact request, the client (async runs, errors, no redirects), replay of recorded runs | Qt Network |
 | `src/openui` | `btr_openui` | The component library and its schemas, the system prompt, card extraction, the `Session` | openui-qt v0.1.2 |
 | `src/export` | `btr_export` | The PDF summary (`QPdfWriter`) | Qt Gui |
 | `src/app`, `src/ui` | `btr_app` (QML module `BurnTheReport`), `burn-the-report` | The controller, settings, the network guard, QML shell and delegates, `--capture`, `--bench`, `--smoke` | everything above |

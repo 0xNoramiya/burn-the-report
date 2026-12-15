@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The endpoint, the key (kept in the system keychain), privacy switches, the theme and the window
+// The endpoint, the keys (kept in the system keychain), privacy switches, the theme and the window
 // presets.
 import QtQuick
 import QtQuick.Controls
@@ -10,7 +10,7 @@ Sheet {
     id: sheet
     objectName: "settingsSheet"
     title: qsTr("Settings")
-    subtitle: qsTr("Stored in %1. The API key is kept in the system keychain, never in a file.").arg(App.settings.folder)
+    subtitle: qsTr("Stored in %1. The API keys are kept in the system keychain, never in a file.").arg(App.settings.folder)
     width: Math.min(parent ? parent.width - 80 : 760, 760)
 
     ScrollView {
@@ -71,6 +71,30 @@ Sheet {
                 wrapMode: Text.Wrap
                 text: App.settings.keyFromEnvironment ? qsTr("The key comes from OPENUI_API_KEY in the environment.") : App.settings.keychainError
                 color: Look.checking
+                font.pixelSize: Look.fontSmall
+            }
+
+            Text { text: qsTr("Monid key"); color: Look.textSecondary; font.pixelSize: Look.fontBody }
+            RowLayout {
+                Layout.fillWidth: true
+                TextField {
+                    id: monidKey
+                    objectName: "monidKeyField"
+                    Layout.fillWidth: true
+                    echoMode: TextInput.Password
+                    placeholderText: App.settings.hasMonidKey ? qsTr("A key is stored") : qsTr("Paste the key")
+                    enabled: !App.settings.monidKeyFromEnvironment
+                }
+                Button { text: qsTr("Save"); enabled: monidKey.text.length > 0; onClicked: { App.settings.setMonidKey(monidKey.text); monidKey.text = "" } }
+                Button { text: qsTr("Forget"); enabled: App.settings.hasMonidKey && !App.settings.monidKeyFromEnvironment; onClicked: App.settings.clearMonidKey() }
+            }
+            Item { width: 1 }
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: (App.settings.monidKeyFromEnvironment ? qsTr("The key comes from MONID_API_KEY in the environment. ") : "")
+                      + qsTr("Monid looks a verified term up on Wikipedia or Google Scholar when you ask, after showing you the request: the term only, about $0.00015 a lookup from your Monid wallet.")
+                color: Look.textTertiary
                 font.pixelSize: Look.fontSmall
             }
 

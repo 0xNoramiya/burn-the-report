@@ -41,6 +41,11 @@ if(BTR_BUILD_APP)
   target_link_libraries(btr_llm PUBLIC btr_core Qt6::Network)
   btr_warnings(btr_llm)
 
+  # btr_monid: looking a term up on Wikipedia and Google Scholar through Monid. No UI.
+  qt_add_library(btr_monid STATIC monid/lookup.h monid/lookup.cpp)
+  target_link_libraries(btr_monid PUBLIC btr_core Qt6::Network)
+  btr_warnings(btr_monid)
+
   # btr_openui: the domain library, the guard over parsed programs, the shared session.
   qt_add_library(btr_openui STATIC
     openui/library.h openui/library.cpp
@@ -53,6 +58,8 @@ if(BTR_BUILD_APP)
   endif()
   file(GLOB btr_demo_followups RELATIVE ${CMAKE_SOURCE_DIR}/demo/phantom ${CMAKE_SOURCE_DIR}/demo/phantom/followups/*.jsonl)
   list(APPEND btr_demo_files ${btr_demo_followups})
+  file(GLOB btr_demo_lookups RELATIVE ${CMAKE_SOURCE_DIR}/demo/phantom ${CMAKE_SOURCE_DIR}/demo/phantom/lookups/*.json)
+  list(APPEND btr_demo_files ${btr_demo_lookups})
   list(TRANSFORM btr_demo_files PREPEND ${CMAKE_SOURCE_DIR}/demo/phantom/)
   qt_add_resources(btr_openui "btr_demo" PREFIX "/btr/demo" BASE ${CMAKE_SOURCE_DIR}/demo/phantom
     FILES ${btr_demo_files})

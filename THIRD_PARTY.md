@@ -22,6 +22,7 @@ build fetches or expects.
 | Data | License | In this repository? |
 | --- | --- | --- |
 | The synthetic head CT phantom (`src/study/phantom.cpp`) and its fictional report (`demo/phantom/`) | MIT, part of this project | Generated at run time; the report and recorded replies are included. No real patient. |
+| Recorded Monid lookups for the demo (`demo/phantom/lookups/`): the Wikipedia articles "Subdural hematoma" and "Midline shift", and Google Scholar result lists | Wikipedia text: CC BY-SA 4.0, by Wikipedia contributors. Scholar lists: titles, authors and citation counts as Google Scholar returned them | Yes, as recorded on 2026-12-15. The app shows the article title and a link to it. |
 | CQ500 head CT dataset, Qure.ai | CC BY-NC-SA 4.0 with an end-user licence agreement | **No.** `scripts/fetch_cq500.md` explains how to get it after accepting the terms yourself. |
 
 CQ500 attribution: Chilamkurthy S, Ghosh R, Tanamala S, et al. Deep learning algorithms for detection
@@ -31,3 +32,7 @@ of critical findings in head CT scans: a retrospective study. The Lancet 2018;39
 
 The default model endpoint is OpenUI Cloud (`https://api.thesys.dev/v1`), used under its own terms
 with your own API key. Any OpenAI-compatible endpoint can replace it, including local ones.
+
+Term lookups use [Monid](https://monid.ai) (`https://api.monid.ai`) under its own terms, with your own
+Monid key and wallet. Monid gets the answers from its provider Litescrape, which reads Wikipedia and
+Google Scholar.

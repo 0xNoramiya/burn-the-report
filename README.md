@@ -6,7 +6,9 @@ Open a CT study and its report. A language model reads the report (never the ima
 cards into a rail beside a DICOM viewer: findings, pertinent negatives, recommendations, plain-language
 explanations. Each card quotes one exact sentence. Click it and the viewer jumps to the series and
 image the radiologist cited, in the right window. A guard checks every card against the report as it
-streams, and says so in the top bar.
+streams, and says so in the top bar. A term the guard has verified can be looked up on Wikipedia or
+Google Scholar through [Monid](https://monid.ai): the app shows the exact request first, and sends the
+term only.
 
 > **Nothing added. Nothing flipped. Nothing dropped.**
 
@@ -99,7 +101,14 @@ The packages above are built from a `v*` tag by `.github/workflows/release.yml`.
 The redacted report text and a short series index (series number, description, modality, slice
 thickness, kernel, image range), to the endpoint you set, when you press **Send**, and nothing else:
 no pixels, no patient fields, no telemetry. The payload inspector shows the exact bytes first. With a
-local endpoint nothing leaves at all. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
+local endpoint nothing leaves at all.
+
+**Monid lookups**, only when you ask for one: the term itself (for example `subdural hematoma`) to
+`api.monid.ai`, which fetches the answer from Wikipedia or Google Scholar. The term must be on a card
+the guard verified, and it can't hold a number: no sizes, dates or image numbers. A sheet shows the
+exact bytes and the price (about $0.00015, from your Monid wallet) before anything is sent. What comes
+back is marked "Not from the report. Not checked by the guard." Details:
+[docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## How it is checked
 
@@ -112,7 +121,8 @@ Details: [docs/SAFETY.md](docs/SAFETY.md).
 ## Inside
 
 C++20 and Qt 6.8. [openui-qt](https://github.com/0xNoramiya/openui-qt) renders the model's OpenUI Lang
-as native Qt Quick while it streams. GDCM reads DICOM, after a structure check of the app's own. The
+as native Qt Quick while it streams. GDCM reads DICOM, after a structure check of the app's own.
+[Monid](https://monid.ai) runs the Wikipedia and Google Scholar lookups. The
 viewer windows 16-bit slices in a shader. The design is in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The 60-second video is rendered from the app itself, frame
 by frame ([docs/VIDEO.md](docs/VIDEO.md)).

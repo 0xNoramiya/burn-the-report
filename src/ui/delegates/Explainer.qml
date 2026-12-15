@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Explainer(term, sentence, text): a plain explanation of a term, checked like every card. The
-// closing line is the app's, from the language pack, never the model's.
+// closing line is the app's, from the language pack, never the model's. Once verified, the term can be
+// looked up on Wikipedia or Google Scholar through Monid (LookupRow), after the request is shown.
 import QtQuick
 import QtQuick.Layouts
 import BurnTheReport
@@ -43,6 +44,13 @@ CardFrame {
             font.pixelSize: Look.fontSmall + 1
             font.weight: Font.DemiBold
             wrapMode: Text.Wrap
+        }
+        LookupRow {
+            Layout.fillWidth: true
+            Layout.topMargin: 2
+            visible: !card.failed && card.status === "verified"
+            statementId: card.statementId
+            term: props.term ?? ""
         }
         Problems { problems: card.failed ? card.problems : []; Layout.fillWidth: true }
     }

@@ -208,6 +208,83 @@
     </message>
 </context>
 <context>
+    <name>LookupResult</name>
+    <message>
+        <source>%1, through Monid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not from the report. Not checked by the guard.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Looking up “%1”…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open the article on Wikipedia</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 · cited by %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>LookupRow</name>
+    <message>
+        <source>Look up %1 on %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Read more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>through Monid</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>LookupSheet</name>
+    <message>
+        <source>Look up on %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exactly this leaves the computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 bytes to %2. Only the words “%3”, which the guard found in the report: nothing else from it, no numbers, no images. Monid fetches the answer from %4 and charges $%5 from your Monid wallet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The exact bytes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Demo: nothing is sent. A Monid lookup recorded with these exact bytes is replayed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What comes back is shown under the card, marked as not from the report. The guard does not check it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replay the recorded lookup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Look it up</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <source>%1 - Burn the Report</source>
@@ -555,10 +632,6 @@ IMPRESSION:
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stored in %1. The API key is kept in the system keychain, never in a file.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Endpoint</source>
         <translation type="unfinished"></translation>
     </message>
@@ -644,6 +717,22 @@ IMPRESSION:
     </message>
     <message>
         <source>The default, %1, was the most faithful of the fast models in this project&apos;s evaluation. %2 was the most faithful of all, about 26 s before the first card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stored in %1. The API keys are kept in the system keychain, never in a file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monid key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The key comes from MONID_API_KEY in the environment. </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monid looks a verified term up on Wikipedia or Google Scholar when you ask, after showing you the request: the term only, about $0.00015 a lookup from your Monid wallet.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1087,6 +1176,14 @@ IMPRESSION:
         <source>%1 (from the file)</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Only a term on a verified card can be looked up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a Monid key in Settings to look terms up.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>btr::AppSettings</name>
@@ -1096,6 +1193,10 @@ IMPRESSION:
     </message>
     <message>
         <source>The system keychain is not available (%1).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The Monid key could not be saved in the system keychain (%1). It is used for this session only.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1340,6 +1441,108 @@ IMPRESSION:
     </message>
     <message>
         <source>The endpoint reported an error: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>btr::monid</name>
+    <message>
+        <source>The term is too short to look up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only a term of up to 60 characters is looked up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A term with a number in it is not looked up: numbers stay on this computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only letters, spaces, hyphens and apostrophes are looked up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only a term of up to six words is looked up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A spending limit on your Monid workspace blocked this lookup.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 took too long to answer. Monid does not charge for that.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The lookup ended as %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>unknown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The lookup failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Wikipedia has no article for “%1”.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Google Scholar found no papers for “%1”.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>btr::monid::Client</name>
+    <message>
+        <source>Add a Monid key in Settings to look terms up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The demo has no recorded lookup for “%1”.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monid answered with a redirect. Burn the Report only talks to Monid, so it did not follow it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monid did not accept the key. Check it in Settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your Monid wallet is empty. Top it up at app.monid.ai/wallet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 took too long to answer. Monid does not charge for that.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monid is busy. Try again in a moment.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monid is busy. Try again in %1 s.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monid could not be reached: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monid answered HTTP %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monid started the lookup but gave no run to follow.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 took too long to answer.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

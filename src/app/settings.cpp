@@ -6,12 +6,14 @@
 #include <qtkeychain/keychain.h>
 
 #include "imaging/presets.h"
+#include "monid/lookup.h"
 
 namespace btr {
 
 namespace {
 const QString kService = QStringLiteral("burn-the-report");
 const QString kKeyName = QStringLiteral("openui-api-key");
+const QString kMonidKeyName = QStringLiteral("monid-api-key");
 }  // namespace
 
 AppSettings::AppSettings(const QString& path, QObject* parent) : QObject(parent) {
@@ -24,6 +26,44 @@ AppSettings::AppSettings(const QString& path, QObject* parent) : QObject(parent)
     s_ = std::make_unique<QSettings>(file, QSettings::IniFormat);
     key_ = qEnvironmentVariable("OPENUI_API_KEY");
     fromEnvironment_ = !key_.isEmpty();
+    monidKey_ = qEnvironmentVariable("MONID_API_KEY");
+    monidFromEnvironment_ = !monidKey_.isEmpty();
+}
+
+QString AppSettings::monidBaseUrl() const {
+    return s_->value(QStringLiteral("monid/baseUrl"), QString::fromLatin1(monid::kBaseUrl)).toString();
+}
+void AppSettings::setMonidBaseUrl(const QString& v) {
+    s_->setValue(QStringLiteral("monid/baseUrl"), v.trimmed());
+    emit changed();
+}
+
+void AppSettings::setMonidKey(const QString& key) {
+    monidKey_ = key.trimmed();
+    keychainError_.clear();
+    emit keyChanged();
+    if (!keychain_) return;
+    auto* job = new QKeychain::WritePasswordJob(kService, this);
+    job->setKey(kMonidKeyName);
+    job->setTextData(monidKey_);
+    connect(job, &QKeychain::Job::finished, this, [this, job] {
+        if (job->error() != QKeychain::NoError) {
+            keychainError_ = tr("The Monid key could not be saved in the system keychain (%1). It is used for "
+                                "this session only.")
+                                 .arg(job->errorString());
+            emit keyChanged();
+        }
+    });
+    job->start();
+}
+
+void AppSettings::clearMonidKey() {
+    monidKey_.clear();
+    emit keyChanged();
+    if (!keychain_) return;
+    auto* job = new QKeychain::DeletePasswordJob(kService, this);
+    job->setKey(kMonidKeyName);
+    job->start();
 }
 
 QString AppSettings::folder() const { return QFileInfo(s_->fileName()).absolutePath(); }
@@ -133,7 +173,17 @@ void AppSettings::clearApiKey() {
 }
 
 void AppSettings::loadKey() {
-    if (fromEnvironment_ || !keychain_) return;
+    if (!keychain_) return;
+    if (!monidFromEnvironment_) {
+        auto* job = new QKeychain::ReadPasswordJob(kService, this);
+        job->setKey(kMonidKeyName);
+        connect(job, &QKeychain::Job::finished, this, [this, job] {
+            if (job->error() == QKeychain::NoError) monidKey_ = job->textData();
+            emit keyChanged();
+        });
+        job->start();
+    }
+    if (fromEnvironment_) return;
     auto* job = new QKeychain::ReadPasswordJob(kService, this);
     job->setKey(kKeyName);
     connect(job, &QKeychain::Job::finished, this, [this, job] {

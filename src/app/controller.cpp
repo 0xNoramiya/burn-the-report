@@ -46,6 +46,7 @@ QVariantMap problemMap(const guard::Problem& p) {
 
 const QString kDemoStream = QStringLiteral(":/btr/demo/stream.jsonl");
 const QString kDemoFollowUps = QStringLiteral(":/btr/demo/followups");
+const QString kDemoLookups = QStringLiteral(":/btr/demo/lookups");
 
 }  // namespace
 
@@ -83,6 +84,9 @@ AppController::AppController(QQmlEngine& engine, const Options& options, QObject
     });
     connect(settings_, &AppSettings::keyChanged, this, &AppController::endpointChanged);
     settings_->loadKey();
+    // In the demo, lookups are recorded Monid runs, replayed: no key, no network.
+    if (options_.demo) monid_.setReplayDir(kDemoLookups);
+    connect(&monid_, &monid::Client::finished, this, &AppController::onLookup);
 
     QDir().mkpath(QDir(dataDir()).filePath(QStringLiteral("logs")));
     guardLog_ = QDir(dataDir()).filePath(QStringLiteral("logs/guard.jsonl"));
@@ -606,6 +610,7 @@ void AppController::startReplay(const llm::Recording& rec, Kind kind) {
 
 void AppController::advanceReplay(qint64 ms) {
     virtualNow_ = ms;
+    monid_.advanceTo(ms);
     if (replayer_) replayer_->advanceTo(ms - replayStart_);
 }
 
@@ -1351,8 +1356,99 @@ void AppController::reset() {
     payloadBytes_.clear();
     setProgram(QString());
     setIngestStep({});
+    monid_.cancel();
+    lookups_.clear();
+    lookupDraft_.clear();
+    emit lookupsChanged();
     emit studyChanged();
     emit reportChanged();
+}
+
+// ─── Monid lookups ───────────────────────────────────────────────────────────────────────────────
+
+namespace {
+QString lookupKey(monid::Source s, const QString& term) { return monid::sourceKey(s) + QLatin1Char(':') + term; }
+}  // namespace
+
+void AppController::prepareLookup(const QString& source, const QString& statementId) {
+    const auto src = monid::sourceFromKey(source);
+    if (!src) return;
+    // Only a term the guard has checked: a Term or Explainer whose term is, word for word, in the
+    // redacted sentence it names.
+    const cards::Assessed* a = assessment_.byStatement(statementId);
+    if (!a || a->partial || !a->verdict.passed ||
+        (a->component != QLatin1String("Term") && a->component != QLatin1String("Explainer"))) {
+        setNotice(tr("Only a term on a verified card can be looked up."));
+        return;
+    }
+    const QString term = a->card.quote.trimmed();
+    QString why;
+    if (!monid::termAllowed(term, &why)) {
+        setNotice(why);
+        return;
+    }
+    if (!monid_.replaying() && !settings_->hasMonidKey()) {
+        setNotice(tr("Add a Monid key in Settings to look terms up."));
+        return;
+    }
+    // The term is in the report's language: the Wikipedia edition and Scholar's language follow it.
+    const QString lang = session_ ? session_->pack().lang : QStringLiteral("en");
+    lookupRequest_ = monid::makeRequest(*src, term, settings_->monidBaseUrl(), lang);
+    lookupDraft_ = {{QStringLiteral("source"), monid::sourceKey(*src)},
+                    {QStringLiteral("sourceName"), monid::sourceName(*src)},
+                    {QStringLiteral("term"), term},
+                    {QStringLiteral("url"), lookupRequest_.url.toString()},
+                    {QStringLiteral("body"), QString::fromUtf8(lookupRequest_.body)},
+                    {QStringLiteral("bytes"), int(lookupRequest_.body.size())},
+                    {QStringLiteral("price"), monid::kPrice}};
+    emit lookupsChanged();
+}
+
+void AppController::confirmLookup() {
+    if (lookupDraft_.isEmpty()) return;
+    // One lookup at a time: one still waiting is dropped.
+    for (auto it = lookups_.begin(); it != lookups_.end();) {
+        if (it->toMap().value(QStringLiteral("state")) == QLatin1String("loading"))
+            it = lookups_.erase(it);
+        else
+            ++it;
+    }
+    lookups_.insert(lookupKey(lookupRequest_.source, lookupRequest_.term),
+                    QVariantMap{{QStringLiteral("state"), QStringLiteral("loading")},
+                                {QStringLiteral("source"), monid::sourceKey(lookupRequest_.source)},
+                                {QStringLiteral("sourceName"), monid::sourceName(lookupRequest_.source)},
+                                {QStringLiteral("term"), lookupRequest_.term}});
+    lookupDraft_.clear();
+    emit lookupsChanged();
+    monid_.setKey(settings_->monidKey());
+    monid_.run(lookupRequest_);
+}
+
+void AppController::cancelLookup() {
+    if (lookupDraft_.isEmpty()) return;
+    lookupDraft_.clear();
+    emit lookupsChanged();
+}
+
+void AppController::onLookup(const monid::Result& r) {
+    QVariantList papers;
+    for (const monid::Paper& p : r.papers)
+        papers << QVariantMap{{QStringLiteral("title"), p.title},
+                              {QStringLiteral("link"), p.link},
+                              {QStringLiteral("info"), p.info},
+                              {QStringLiteral("citedBy"), p.citedBy}};
+    lookups_.insert(lookupKey(r.source, r.term),
+                    QVariantMap{{QStringLiteral("state"), r.ok() ? QStringLiteral("done") : QStringLiteral("failed")},
+                                {QStringLiteral("source"), monid::sourceKey(r.source)},
+                                {QStringLiteral("sourceName"), monid::sourceName(r.source)},
+                                {QStringLiteral("term"), r.term},
+                                {QStringLiteral("title"), r.title},
+                                {QStringLiteral("link"), r.link},
+                                {QStringLiteral("text"), r.text},
+                                {QStringLiteral("papers"), papers},
+                                {QStringLiteral("error"), r.error},
+                                {QStringLiteral("cost"), r.cost}});
+    emit lookupsChanged();
 }
 
 }  // namespace btr

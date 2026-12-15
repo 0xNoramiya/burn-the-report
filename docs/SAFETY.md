@@ -61,6 +61,10 @@ screen.
   `@OpenUrl` and every other action are refused, shown as a notice and logged as `blockedAction`.
 - The tools are local and narrow: `listSeries`, `seriesInfo`, `pinFinding` (writes a sidecar file
   beside the study folder, or in the app's data when the study is read-only; never inside the study), `markReviewed` and `exportSummary`.
+- Monid lookups bring web text into the app (Wikipedia, Google Scholar). It is shown as plain text,
+  never as rich text, under the card it belongs to, labelled "Not from the report. Not checked by the
+  guard." It never becomes a card, is never sent to the model and is not in the export. Only `http`
+  and `https` links are kept, and they open only when the user clicks them.
 - The LLM client talks to one endpoint. Redirects are refused, not followed. The QML engine has no
   network at all (`LocalOnlyNetworkFactory`): any request from the interface fails, is counted and is
   logged.

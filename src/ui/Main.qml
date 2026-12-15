@@ -58,7 +58,7 @@ ApplicationWindow {
 
     // Keys that type into a field are the field's.
     readonly property bool typing: activeFocusItem !== null && activeFocusItem.hasOwnProperty("cursorPosition")
-    readonly property bool sheetOpen: Ui.overlayOpen || App.ingestStep !== "" || pasteSheet.opened
+    readonly property bool sheetOpen: Ui.overlayOpen || App.ingestStep !== "" || pasteSheet.opened || App.lookupDraft.term !== undefined
 
     function exportPdf() {
         if (!App.hasCards || App.streaming) return
@@ -222,6 +222,7 @@ ApplicationWindow {
     PayloadSheet { visible: App.ingestStep === "inspect"; onClosed: if (App.ingestStep === "inspect") App.cancelIngest() }
     GuardSheet { visible: Ui.guardSheetOpen; onClosed: Ui.guardSheetOpen = false }
     SettingsSheet { visible: Ui.settingsOpen; onClosed: Ui.settingsOpen = false }
+    LookupSheet { visible: App.lookupDraft.term !== undefined; onClosed: App.cancelLookup() }
     ShortcutSheet { visible: Ui.shortcutsOpen; onClosed: Ui.shortcutsOpen = false }
     AboutSheet { visible: Ui.aboutOpen; onClosed: Ui.aboutOpen = false }
     AskBar { visible: Ui.askOpen; onClosed: Ui.askOpen = false }

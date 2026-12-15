@@ -9,7 +9,7 @@ set(btr_delegates
   delegates/Explainer.qml delegates/PinPrompt.qml)
 set(btr_parts
   parts/AboutSheet.qml parts/AskBar.qml parts/Banner.qml parts/CardFrame.qml parts/CardGroup.qml
-  parts/EmptyState.qml parts/ErrorBar.qml parts/GuardChip.qml parts/GuardSheet.qml parts/PaneOverlay.qml
+  parts/EmptyState.qml parts/ErrorBar.qml parts/GuardChip.qml parts/GuardSheet.qml parts/LookupResult.qml parts/LookupRow.qml parts/LookupSheet.qml parts/PaneOverlay.qml
   parts/PasteSheet.qml parts/PayloadSheet.qml parts/Pill.qml parts/Problems.qml parts/RailEmpty.qml
   parts/RedactionSheet.qml parts/SectionHeader.qml parts/Segmented.qml parts/CheckGlyph.qml parts/SentenceTag.qml parts/SettingsSheet.qml
   parts/Sheet.qml parts/ShortcutSheet.qml parts/Skeleton.qml parts/StatusMark.qml parts/Toast.qml
@@ -34,7 +34,7 @@ file(GLOB btr_font_files RELATIVE ${CMAKE_SOURCE_DIR}/fonts ${CMAKE_SOURCE_DIR}/
 list(TRANSFORM btr_font_files PREPEND ${CMAKE_SOURCE_DIR}/fonts/)
 qt_add_resources(btr_app "btr_fonts" PREFIX "/btr/fonts" BASE ${CMAKE_SOURCE_DIR}/fonts FILES ${btr_font_files})
 target_include_directories(btr_app PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../app)
-target_link_libraries(btr_app PUBLIC btr_openui btr_viewer btr_viewerplugin btr_ingest btr_export qt6keychain
+target_link_libraries(btr_app PUBLIC btr_openui btr_monid btr_viewer btr_viewerplugin btr_ingest btr_export qt6keychain
   openui::qt Qt6::Quick Qt6::QuickControls2 Qt6::Network Qt6::Concurrent)
 btr_warnings(btr_app)
 
@@ -51,7 +51,7 @@ install(TARGETS burn-the-report BUNDLE DESTINATION . RUNTIME DESTINATION bin)
 # loads the one for the user's locale. The report-language rules are not here: they are language
 # packs (src/lang/packs).
 qt_add_translations(TARGETS burn-the-report
-  SOURCE_TARGETS burn-the-report btr_app btr_core btr_dicom btr_llm btr_openui btr_ingest btr_export btr_viewer
+  SOURCE_TARGETS burn-the-report btr_app btr_core btr_dicom btr_llm btr_monid btr_openui btr_ingest btr_export btr_viewer
   TS_FILES ${CMAKE_SOURCE_DIR}/i18n/burn-the-report_en.ts
   RESOURCE_PREFIX /i18n
   LUPDATE_OPTIONS -no-obsolete -locations none)
