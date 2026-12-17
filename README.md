@@ -1,5 +1,7 @@
 # Burn the Report
 
+**[Watch the demo video](https://youtu.be/lq3iSd7bUEc)**
+
 **A radiology report, read beside its images. Every card points at the sentence it came from.**
 
 Open a CT study and its report. A language model reads the report (never the images) and streams
@@ -128,7 +130,7 @@ C++20 and Qt 6.8. [openui-qt](https://github.com/0xNoramiya/openui-qt) renders t
 as native Qt Quick while it streams. GDCM reads DICOM, after a structure check of the app's own.
 [Monid](https://monid.ai) runs the Wikipedia and Google Scholar lookups. The
 viewer windows 16-bit slices in a shader. The design is in
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The 60-second video is rendered from the app itself, frame
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The [demo video](https://youtu.be/lq3iSd7bUEc) is made from the app itself, frame
 by frame ([docs/VIDEO.md](docs/VIDEO.md)).
 
 Tests: unit tests, golden replays of recorded replies, the app driven through its UI against a local

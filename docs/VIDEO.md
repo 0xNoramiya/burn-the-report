@@ -1,4 +1,6 @@
-# The 60-second video
+# The demo video
+
+Watch it: [youtu.be/lq3iSd7bUEc](https://youtu.be/lq3iSd7bUEc).
 
 Everything in the video is the app itself, recorded frame by frame from a virtual clock, so it can be
 rendered again byte for byte. The model's replies are real: recorded on OpenUI Cloud
